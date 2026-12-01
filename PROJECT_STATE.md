@@ -40,7 +40,7 @@ _Last updated: 2026-12-01 (IST morning). Califnco deadline: 2026-12-02 23:59 IST
 
 ## Credentials / accounts still needed (see docs/SETUP.md)
 
-Firebase project + service account + `google-services.json`, Gemini API key, Vercel project, Expo account, Razorpay test keys, Cloudinary, Instagram professional account + Meta app token, Brevo, TextBee, an always-on machine for WAHA, and GitHub access for this session.
+Firebase project + service account + `google-services.json`, Gemini API key, Vercel project, Expo account, Razorpay test keys, Cloudinary, Instagram professional account + Meta app token, Brevo, TextBee, and an always-on machine for WAHA.
 
 ## Known issues / notes
 
