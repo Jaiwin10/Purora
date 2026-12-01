@@ -3,7 +3,7 @@ node_modules
 .expo
 dist
 web-build
-android
+/apps/mobile/android/
 ios
 *.log
 .env
