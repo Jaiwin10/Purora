@@ -22,7 +22,7 @@ export const env = {
   razorpay: { keyId: e("RAZORPAY_KEY_ID"), keySecret: e("RAZORPAY_KEY_SECRET"), webhookSecret: e("RAZORPAY_WEBHOOK_SECRET") },
   gemini: {
     apiKey: e("GEMINI_API_KEY"),
-    textModel: e("GEMINI_TEXT_MODEL") ?? "gemini-2.5-flash",
+    textModel: e("GEMINI_TEXT_MODEL") ?? "gemini-3.6-flash",
     imageModel: e("GEMINI_IMAGE_MODEL") ?? "gemini-2.5-flash-image",
   },
   cloudinary: { cloudName: e("CLOUDINARY_CLOUD_NAME"), apiKey: e("CLOUDINARY_API_KEY"), apiSecret: e("CLOUDINARY_API_SECRET") },

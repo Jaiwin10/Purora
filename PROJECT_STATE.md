@@ -26,7 +26,8 @@ _Last updated: 2026-12-01 (IST morning). Califnco deadline: 2026-12-02 23:59 IST
 | Command: overview (defined metrics), orders, products, inventory, dealers, service desk, technicians, customers, Care Passports, Growth Studio, publishing, integrations, settings, audit log | **Implemented** and browser-verified |
 | API + security rules + outbox notifications + audit | **Implemented** and tested |
 | Razorpay test payments | **Implemented but not configured** (needs test keys) — signature logic unit-covered via API tests |
-| Gemini copy + image backgrounds | **Implemented but not configured** (needs key) — template/procedural fallbacks are labelled as such |
+| Gemini copy | **Verified** with your key (gemini-3.6-flash, structured JSON, guardrail passed first try); automatic fallback across models |
+| Gemini image backgrounds | Your key has **0 free image quota** — needs billing or an alternative provider; procedural fallback is used and labelled |
 | Product photos (58) | **Blocked on Gemini key** — generator ready: `pnpm --filter @purora/scripts images` |
 | Cloudinary | **Implemented but not configured** — Firestore-hosted fallback works for creatives |
 | Instagram daily publishing (+ token auto-refresh) | **Implemented but not configured** |
