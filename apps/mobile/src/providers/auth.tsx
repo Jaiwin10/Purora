@@ -35,6 +35,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unsub = onIdTokenChanged(auth, (user) => {
       unsubProfile?.();
       if (!user) return setState({ status: "signedOut", user: null, profile: null });
+      setState((cur) => (cur.status === "ready" && cur.user.uid === user.uid ? cur : { status: "loading", user: null, profile: null }));
       // The profile is live: e.g. a dealer sees approval the moment an admin grants it.
       unsubProfile = onSnapshot(
         doc(db, "users", user.uid),

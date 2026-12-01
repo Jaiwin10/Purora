@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Platform } from "react-native";
 import { getApp, getApps, initializeApp } from "firebase/app";
 import * as FirebaseAuth from "firebase/auth";
 import { connectAuthEmulator, getAuth, initializeAuth, type Auth } from "firebase/auth";
@@ -11,6 +12,7 @@ const app = getApps().length ? getApp() : initializeApp(config.firebase);
 const rnPersistence = (FirebaseAuth as unknown as { getReactNativePersistence?: (s: typeof AsyncStorage) => FirebaseAuth.Persistence }).getReactNativePersistence;
 
 function makeAuth(): Auth {
+  if (Platform.OS === "web") return getAuth(app); // browser persistence (web preview only)
   try {
     return initializeAuth(app, rnPersistence ? { persistence: rnPersistence(AsyncStorage) } : undefined);
   } catch {

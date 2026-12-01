@@ -34,7 +34,7 @@ export function Ambient({ mode = "store" }: { mode?: "store" | "dealer" | "care"
   const [a, b, c] = theme.ambient;
 
   return (
-    <Canvas style={[StyleSheet.absoluteFill, { opacity: intensity }]} pointerEvents="none">
+    <Canvas style={StyleSheet.flatten([StyleSheet.absoluteFill, { opacity: intensity }])} pointerEvents="none">
       <Circle c={c1} r={W * 0.95}><RadialGradient c={c1} r={W * 0.95} colors={[a!, "transparent"]} /></Circle>
       <Circle c={c2} r={W * 0.85}><RadialGradient c={c2} r={W * 0.85} colors={[b!, "transparent"]} /></Circle>
       <Circle c={c3} r={W * 0.8}><RadialGradient c={c3} r={W * 0.8} colors={[c!, "transparent"]} /></Circle>

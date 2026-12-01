@@ -1,5 +1,5 @@
 import { View } from "react-native";
-import { Redirect } from "expo-router";
+import { Redirect, router } from "expo-router";
 import Tabs from "expo-router/tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Home, LayoutGrid, ShoppingBag, ShieldCheck, UserRound, Wrench } from "lucide-react-native";
@@ -11,7 +11,7 @@ import { Tap, Text } from "@/ui/primitives";
 const ICONS: Record<string, typeof Home> = { index: Home, shop: LayoutGrid, cart: ShoppingBag, care: ShieldCheck, jobs: Wrench, profile: UserRound };
 const LABELS: Record<string, string> = { index: "Home", shop: "Shop", cart: "Cart", care: "Care", jobs: "Jobs", profile: "You" };
 
-function TabBar({ state, navigation, descriptors }: any) {
+function TabBar({ state, descriptors }: any) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const { count } = useCart();
@@ -23,7 +23,7 @@ function TabBar({ state, navigation, descriptors }: any) {
         const Icon = ICONS[route.name] ?? Home;
         return (
           <Tap key={route.key} accessibilityRole="tab" accessibilityState={{ selected: focused }} accessibilityLabel={LABELS[route.name]}
-            onPress={() => { const e = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true }); if (!focused && !e.defaultPrevented) navigation.navigate(route.name); }}
+            onPress={() => { if (!focused) router.navigate((route.name === "index" ? "/(tabs)" : `/(tabs)/${route.name}`) as never); }}
             style={{ flex: 1, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: focused ? theme.text : "transparent", flexDirection: "row", gap: 6 }}>
             <Icon size={20} color={focused ? theme.bg : theme.textMuted} />
             {focused && <Text variant="caption" style={{ color: theme.bg, fontFamily: "Manrope_700Bold" }}>{LABELS[route.name]}</Text>}

@@ -4,6 +4,7 @@ import { Image } from "expo-image";
 import { Link, router } from "expo-router";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { signInWithEmailAndPassword } from "firebase/auth";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { auth } from "@/lib/firebase";
 import { Screen } from "@/ui/screen";
 import { Button, ErrorBox, Input, Text } from "@/ui/primitives";
@@ -29,6 +30,7 @@ export default function SignIn() {
     setError(null);
     try {
       await signInWithEmailAndPassword(auth, email.trim(), password);
+      await AsyncStorage.setItem("purora.introSeen.v1", "1").catch(() => undefined);
       router.replace("/");
     } catch (e: any) {
       setError(authMessage(e?.code ?? ""));

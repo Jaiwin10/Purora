@@ -1,0 +1,50 @@
+# PURORA WhatsApp Status stack: WAHA (WhatsApp HTTP API) + the PURORA relay.
+# Run on a machine that stays on (home server, mini PC, VPS). See docs/WHATSAPP.md.
+#   cp .env.example .env   # fill in the values
+#   docker compose up -d
+#   open http://localhost:3000/dashboard  → scan the QR with the SECONDARY WhatsApp number
+services:
+  waha:
+    # Verified against WAHA 2026.10.1 (Core tier, WEBJS engine): POST /api/{session}/status/image is implemented in Core.
+    image: devlikeapro/waha:${WAHA_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      WHATSAPP_DEFAULT_ENGINE: WEBJS
+      WAHA_API_KEY: ${WAHA_API_KEY:?set WAHA_API_KEY in .env}
+      WAHA_DASHBOARD_USERNAME: ${WAHA_DASHBOARD_USERNAME:-admin}
+      WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:?set WAHA_DASHBOARD_PASSWORD in .env}
+      WHATSAPP_SWAGGER_USERNAME: ${WAHA_DASHBOARD_USERNAME:-admin}
+      WHATSAPP_SWAGGER_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:?set WAHA_DASHBOARD_PASSWORD in .env}
+      WHATSAPP_RESTART_ALL_SESSIONS: "True"
+      WAHA_PRINT_QR: "False"
+      TZ: Asia/Kolkata
+    volumes:
+      - ./.sessions:/app/.sessions   # linked-device session survives restarts
+      - ./.media:/app/.media
+    # Bound to localhost only: never expose WAHA to the internet. The relay reaches it over the compose network.
+    ports:
+      - "127.0.0.1:${WAHA_LOCAL_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/ping || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+
+  relay:
+    image: node:22-alpine
+    restart: unless-stopped
+    depends_on:
+      waha:
+        condition: service_healthy
+    working_dir: /relay
+    command: ["node", "index.mjs"]
+    volumes:
+      - ./relay:/relay:ro
+    environment:
+      PURORA_API_URL: ${PURORA_API_URL:?set PURORA_API_URL (your Vercel URL) in .env}
+      WHATSAPP_RELAY_SECRET: ${WHATSAPP_RELAY_SECRET:?set WHATSAPP_RELAY_SECRET in .env (same value as on Vercel)}
+      WAHA_URL: http://waha:3000
+      WAHA_API_KEY: ${WAHA_API_KEY}
+      WAHA_SESSION: ${WAHA_SESSION:-default}
+      RELAY_ID: ${RELAY_ID:-purora-relay}
+      POLL_SECONDS: ${POLL_SECONDS:-60}
