@@ -41,6 +41,8 @@ export const CheckoutSchema = z.object({
   paymentMethod: z.enum(PAYMENT_METHODS),
   /** Client-generated UUID; repeating the same key returns the same order instead of creating a duplicate. */
   idempotencyKey: z.string().uuid(),
+  /** Apply available referral store credit (capped server-side). */
+  useCredit: z.boolean().optional().default(false),
   note: z.string().trim().max(300).optional(),
 });
 export type CheckoutInput = z.infer<typeof CheckoutSchema>;

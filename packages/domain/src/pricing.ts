@@ -108,3 +108,9 @@ export function quote(
   const deliveryFee = mode === "wholesale" || subtotal >= RETAIL_FREE_DELIVERY_FROM ? 0 : RETAIL_DELIVERY_FEE;
   return { mode, lines: out, subtotal, savings, deliveryFee, total: subtotal + deliveryFee };
 }
+
+/** Store credit may cover at most this share of the order subtotal. */
+export const MAX_CREDIT_SHARE = 0.25;
+export function creditApplicable(availablePaise: number, subtotal: number): number {
+  return Math.max(0, Math.min(availablePaise, Math.floor((subtotal * MAX_CREDIT_SHARE) / 100) * 100));
+}
