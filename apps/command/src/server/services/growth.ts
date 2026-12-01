@@ -6,7 +6,8 @@ import { adminDb } from "../firebase-admin";
 import { env, configured } from "../env";
 import { ApiError } from "../http";
 import { enqueue } from "../outbox";
-import { generateImage, generateJson } from "../integrations/gemini";
+import { generateJson } from "../integrations/gemini";
+import { generateBackground } from "../integrations/image-ai";
 import { uploadImage } from "../integrations/cloudinary";
 import { containerStatus, createContainer, publishContainer, mediaDetails } from "../integrations/instagram";
 import { recordIntegration } from "../integrations/status";
@@ -153,15 +154,15 @@ async function loadProduct(productId: string): Promise<Product> {
 /** Renders feed + status creatives. The AI only paints the background; the product photo is the catalogue image. */
 export async function renderCreatives(campaignId: string, p: Product, copy: CampaignCopy, version: number) {
   let background: Buffer | null = null;
-  let backgroundSource: "gemini-image" | "procedural" = "procedural";
+  let backgroundSource: "gemini-image" | "cloudflare-ai" | "procedural" = "procedural";
   let backgroundError: string | null = null;
-  if (configured.gemini()) {
+  if (configured.imageAi()) {
     try {
-      background = await generateImage(
+      background = await generateBackground(
         `Photographic background scene only — no products, no appliances, no bottles, no text, no letters, no logos, no people. ${copy.backgroundPrompt}. Soft natural light, shallow depth of field, premium and calm, aqua and warm neutral tones, empty space in the centre.`,
         "4:5",
       );
-      backgroundSource = "gemini-image";
+      backgroundSource = env.imageProvider === "cloudflare" ? "cloudflare-ai" : "gemini-image";
     } catch (e) {
       backgroundError = (e as Error).message;
     }

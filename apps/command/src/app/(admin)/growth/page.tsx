@@ -56,7 +56,7 @@ function CampaignEditor({ id, onClose }: { id: string; onClose: () => void }) {
               <span className="absolute right-3 top-3 rounded-full bg-black/60 p-2 opacity-0 transition group-hover:opacity-100"><ZoomIn className="size-4" /></span>
             </button>
             <div className="mt-3 space-y-1.5 text-xs text-mist">
-              <p>Version {c.creative.version} · background: <b className="text-porcelain">{c.creative.backgroundSource === "gemini-image" ? "AI-generated (Gemini)" : "procedural (no image AI configured)"}</b></p>
+              <p>Version {c.creative.version} · background: <b className="text-porcelain">{c.creative.backgroundSource === "gemini-image" ? "AI-generated (Gemini)" : c.creative.backgroundSource === "cloudflare-ai" ? "AI-generated (Cloudflare FLUX)" : "procedural (no image AI available)"}</b></p>
               <p>Product photo: unaltered catalogue image · text rendered by PURORA, not the image model</p>
               <p>Hosted on {c.creative.host === "cloudinary" ? "Cloudinary" : "PURORA (Firestore fallback)"}</p>
               {c.creative.backgroundError && <p className="text-warn">Image AI error: {c.creative.backgroundError}</p>}

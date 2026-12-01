@@ -27,7 +27,7 @@ const DEFS: { name: IntegrationName; label: string; purpose: string; isConfigure
   { name: "fcm", label: "Firebase Cloud Messaging", purpose: "Push notifications to the Android app", isConfigured: configured.firebase, setup: "docs/SETUP.md#push-notifications", testable: false },
   { name: "razorpay", label: "Razorpay", purpose: "Online payments (test mode)", isConfigured: configured.razorpay, setup: "docs/SETUP.md#razorpay", testable: true },
   { name: "gemini", label: "Gemini (text)", purpose: "Campaign copy, captions and hashtags", isConfigured: configured.gemini, setup: "docs/SETUP.md#gemini", testable: true },
-  { name: "gemini-image", label: "Gemini (images)", purpose: "AI backgrounds for campaign creatives", isConfigured: configured.gemini, setup: "docs/SETUP.md#gemini", testable: false },
+  { name: "gemini-image", label: "Image AI (backgrounds)", purpose: "AI backgrounds for campaign creatives — Gemini or Cloudflare Workers AI (IMAGE_PROVIDER)", isConfigured: configured.imageAi, setup: "docs/SETUP.md#gemini", testable: false },
   { name: "cloudinary", label: "Cloudinary", purpose: "Public hosting for creatives and product media", isConfigured: configured.cloudinary, setup: "docs/SETUP.md#cloudinary", testable: true },
   { name: "instagram", label: "Instagram publishing", purpose: "Daily automated product post", isConfigured: configured.instagram, setup: "docs/SETUP.md#instagram", testable: true },
   { name: "whatsapp", label: "WhatsApp Status (WAHA)", purpose: "Daily Status on the secondary number via the local relay", isConfigured: configured.whatsappRelay, setup: "docs/SETUP.md#whatsapp-waha", testable: false },
