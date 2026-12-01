@@ -7,7 +7,7 @@ Values marked **SECRET** go only into Vercel / EAS / the WAHA `.env` — never i
 | # | Service | Time | Unlocks |
 |---|---|---|---|
 | 1 | [Firebase](#firebase) | 10 min | Everything (auth, database, push) |
-| 2 | [Gemini](#gemini) | 3 min | Product photos, AI captions, AI creative backgrounds |
+| 2 | [Gemini](#gemini) + [Cloudflare](#cloudflare-workers-ai-free-images) | 8 min | AI captions (Gemini); product photos and creative backgrounds (Cloudflare, free) |
 | 3 | [Vercel](#vercel) | 5 min | Live PURORA Command + API |
 | 4 | [Expo / EAS](#expo--eas-android-build) | 10 min | Installable Android APK |
 | 5 | [Razorpay](#razorpay) | 5 min | Online payments (test mode) |
@@ -47,13 +47,15 @@ Values marked **SECRET** go only into Vercel / EAS / the WAHA `.env` — never i
 
 1. <https://aistudio.google.com/apikey> → **Create API key** (pick or create a Google Cloud project).
 2. `GEMINI_API_KEY` (**SECRET**) → Vercel.
-3. Generate the 58 product photos once (≈7 minutes; stays under the free-tier rate limit) and commit them:
+3. Default text model: `gemini-3.6-flash` (older `gemini-2.5-flash` is closed to new keys). PURORA falls back automatically to `gemini-flash-latest` when a model is busy or retired.
+4. Note: free Gemini keys currently have **no image quota**, so images use Cloudflare (below). With billing enabled you can switch back with `IMAGE_PROVIDER=gemini`.
 
-   ```bash
-   GEMINI_API_KEY=... pnpm --filter @purora/scripts images
-   ```
+## Cloudflare Workers AI (free images)
 
-   Image generation uses `gemini-2.5-flash-image`. Its free-tier quota has changed over time; if the script reports `429`/quota errors, enable billing on that Google Cloud project (images cost about $0.04 each) or re-run later — it resumes where it stopped.
+1. Sign up at <https://dash.cloudflare.com/sign-up>.
+2. **AI → Workers AI → Use REST API → Create a Workers AI API Token.** Copy the token (**SECRET**) and the **Account ID** shown on the same page.
+3. Vercel: `IMAGE_PROVIDER=cloudflare`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_AI_TOKEN`.
+4. The 58 catalogue photos are already generated and committed (FLUX.1 schnell). To regenerate one: `CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_AI_TOKEN=... pnpm --filter @purora/scripts images -- --force pur-ro-aster`.
 
 ## Vercel
 

@@ -26,11 +26,11 @@ if (provider === "gemini" && !KEY) {
   process.exit(1);
 }
 
-async function cloudflare(prompt: string, seed: number): Promise<Buffer> {
+async function cloudflare(prompt: string): Promise<Buffer> {
   const res = await fetch(`https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/ai/run/${CF_MODEL}`, {
     method: "POST",
     headers: { authorization: `Bearer ${CF_TOKEN}`, "content-type": "application/json" },
-    body: JSON.stringify({ prompt, steps: 8, seed }),
+    body: JSON.stringify({ prompt, steps: 8 }),
     signal: AbortSignal.timeout(120_000),
   });
   const json = (await res.json().catch(() => ({}))) as any;
@@ -45,7 +45,7 @@ async function generate(id: string, prompt: string, seed: number) {
   for (let attempt = 1; attempt <= 5; attempt++) {
     try {
       if (provider === "cloudflare") {
-        const raw = await cloudflare(prompt, seed);
+        const raw = await cloudflare(prompt);
         const jpg = await sharp(raw).resize(900, 900, { fit: "cover" }).jpeg({ quality: 84, mozjpeg: true }).toBuffer();
         writeFileSync(resolve(OUT, `${id}.jpg`), jpg);
         console.log(`✓ ${id} (${Math.round(jpg.length / 1024)} KB)`);

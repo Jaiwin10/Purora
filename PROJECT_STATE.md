@@ -27,8 +27,8 @@ _Last updated: 2026-12-01 (IST morning). Califnco deadline: 2026-12-02 23:59 IST
 | API + security rules + outbox notifications + audit | **Implemented** and tested |
 | Razorpay test payments | **Implemented but not configured** (needs test keys) — signature logic unit-covered via API tests |
 | Gemini copy | **Verified** with your key (gemini-3.6-flash, structured JSON, guardrail passed first try); automatic fallback across models |
-| Gemini image backgrounds | Your key has **0 free image quota** — needs billing or an alternative provider; procedural fallback is used and labelled |
-| Product photos (58) | **Blocked on Gemini key** — generator ready: `pnpm --filter @purora/scripts images` |
+| Image AI | **Verified**: Cloudflare Workers AI (FLUX.1 schnell, free) — generated the catalogue photos and a real daily-post background; Gemini images need billing (switchable via `IMAGE_PROVIDER`) |
+| Product photos (58) | **Done** — generated with Cloudflare FLUX, reviewed one by one (4 regenerated to remove invented lettering), committed in `apps/command/public/products` |
 | Cloudinary | **Implemented but not configured** — Firestore-hosted fallback works for creatives |
 | Instagram daily publishing (+ token auto-refresh) | **Implemented but not configured** |
 | WhatsApp Status (WAHA + relay) | **Implemented**; verified against real WAHA up to the point where a linked number is required |
@@ -41,7 +41,7 @@ _Last updated: 2026-12-01 (IST morning). Califnco deadline: 2026-12-02 23:59 IST
 
 ## Credentials / accounts still needed (see docs/SETUP.md)
 
-Firebase project + service account + `google-services.json`, Gemini API key, Vercel project, Expo account, Razorpay test keys, Cloudinary, Instagram professional account + Meta app token, Brevo, TextBee, and an always-on machine for WAHA.
+Firebase project + service account + `google-services.json`, Vercel project, Expo account, Razorpay test keys, Cloudinary, Instagram professional account + Meta app token, Brevo, TextBee, and an always-on machine for WAHA.
 
 ## Known issues / notes
 
@@ -51,8 +51,7 @@ Firebase project + service account + `google-services.json`, Gemini API key, Ver
 
 ## Next steps (in order)
 
-1. Gemini key → generate the 58 product photos → commit.
-2. Firebase project → deploy rules/indexes → seed.
-3. Vercel deploy → Integrations page all green for configured services.
-4. EAS preview APK → install → record the demo (docs/DEMO.md).
-5. Instagram + WAHA linking → first real daily post and Status.
+1. Firebase project → deploy rules/indexes → seed.
+2. Vercel deploy → Integrations page all green for configured services.
+3. EAS preview APK → install → record the demo (docs/DEMO.md).
+4. Instagram + WAHA linking → first real daily post and Status.
