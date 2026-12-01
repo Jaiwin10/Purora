@@ -29,6 +29,7 @@ function CampaignEditor({ id, onClose }: { id: string; onClose: () => void }) {
   const { data: c, loading } = useLiveDoc<any>(doc(db, "campaigns", id), [id]);
   const ig = useLiveDoc<any>(doc(db, "socialPosts", `${id}_instagram`), [id]);
   const wa = useLiveDoc<any>(doc(db, "socialPosts", `${id}_whatsapp_status`), [id]);
+  const story = useLiveDoc<any>(doc(db, "socialPosts", `${id}_instagram_story`), [id]);
   const [draft, setDraft] = useState<any>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [view, setView] = useState<"feed" | "status">("feed");
@@ -90,13 +91,19 @@ function CampaignEditor({ id, onClose }: { id: string; onClose: () => void }) {
                 {c.status === "DRAFT" && <Button loading={busy === "approve"} onClick={() => act("approve", () => api(`/api/v1/growth/campaigns/${id}`, { method: "PATCH", body: { approve: true } }), "Approved.")}><Check className="size-4" /> Approve</Button>}
               </div>
             )}
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               <Card className="p-4">
                 <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><Instagram className="size-4 text-lavender" /> Instagram</p>
                 <p className="text-xs text-mist">{ig.data ? `${ig.data.status.replaceAll("_", " ").toLowerCase()}${ig.data.publishedAt ? ` · ${dateTime(ig.data.publishedAt)}` : ""}` : "Not published"}</p>
                 {ig.data?.error && <p className="mt-1 text-xs text-bad">{ig.data.error}</p>}
                 {ig.data?.permalink && <a className="mt-1 block text-xs text-aqua hover:underline" href={ig.data.permalink} target="_blank" rel="noreferrer">View post</a>}
                 {ig.data?.status !== "PUBLISHED" && <Button size="sm" className="mt-3" disabled={c.status === "DRAFT"} loading={busy === "ig"} onClick={() => act("ig", () => api(`/api/v1/growth/campaigns/${id}/publish`, { body: { platform: "instagram" } }).then((r) => r.status), "Instagram request finished — see status.")}>Publish now</Button>}
+              </Card>
+              <Card className="p-4">
+                <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><Instagram className="size-4 text-apricot" /> Instagram story</p>
+                <p className="text-xs text-mist">{story.data ? `${story.data.status.replaceAll("_", " ").toLowerCase()}${story.data.publishedAt ? ` · ${dateTime(story.data.publishedAt)}` : ""}` : "Not published"}</p>
+                {story.data?.error && <p className="mt-1 text-xs text-bad">{story.data.error}</p>}
+                {story.data?.status !== "PUBLISHED" && <Button size="sm" className="mt-3" disabled={c.status === "DRAFT"} loading={busy === "story"} onClick={() => act("story", () => api(`/api/v1/growth/campaigns/${id}/publish`, { body: { platform: "instagram_story" } }).then((r) => r.status), "Story request finished — see status.")}>Post story</Button>}
               </Card>
               <Card className="p-4">
                 <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><MessageCircle className="size-4 text-good" /> WhatsApp Status</p>

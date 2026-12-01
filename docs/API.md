@@ -33,11 +33,13 @@ Base URL: your Command deployment, e.g. `https://purora.vercel.app`. Contracts (
 | `POST /api/v1/growth/campaigns` | admin | Generate a draft (Gemini copy + guardrail + creative). |
 | `PATCH /api/v1/growth/campaigns/{id}` | admin | Edit copy (re-validated) and/or approve. |
 | `POST /api/v1/growth/campaigns/{id}/regenerate` | admin | New creative version. |
-| `POST /api/v1/growth/campaigns/{id}/publish` | admin | `{platform: instagram \| whatsapp_status}`. |
+| `POST /api/v1/growth/campaigns/{id}/publish` | admin | `{platform: instagram \| instagram_story \| whatsapp_status}`. |
+| `GET · POST · DELETE /api/v1/admin/instagram` | admin | Connection state (never the token) · connect with `{accessToken}` (verified with Instagram, stored server-side) · disconnect. |
+| `POST /api/v1/admin/whatsapp` | admin | `{action: "pair", phoneNumber}` requests a pairing code via the relay · `{action: "unlink"}`. Progress is live in `integrationStatus/whatsapp.pairing`. |
 | `GET /api/v1/growth/opportunities` | admin | Rule-based opportunities with evidence and limitations. |
 | `POST /api/v1/growth/run-daily` | admin | Run today's automation now (same idempotent job as the cron). |
 | `POST /api/v1/growth/posts/{id}/retry` | admin | Retry a failed post. |
-| `GET /api/v1/relay/whatsapp/next` · `POST …/result` · `POST …/heartbeat` | relay (Bearer `WHATSAPP_RELAY_SECRET`) | WAHA relay protocol. |
+| `GET /api/v1/relay/whatsapp/next` · `POST …/result` · `POST …/heartbeat` · `POST …/pairing` | relay (Bearer `WHATSAPP_RELAY_SECRET`) | WAHA relay protocol. The heartbeat response carries work (`pairing`, `command`) and `pollSeconds`. |
 | `GET /api/v1/public/creatives/{id}/{asset}` | public | Creative image when Cloudinary isn't configured. |
 | `GET /api/jobs/daily` | Vercel Cron (Bearer `CRON_SECRET`) | Sweep unpaid orders, refresh Instagram token, daily campaign, maintenance reminders, outbox. |
 | `GET /api/health` | public | Liveness and which integrations are configured (booleans only). |

@@ -18,6 +18,7 @@ import { Screen } from "@/ui/screen";
 import { Badge, Button, Card, Row, Skeleton, Tap, Text } from "@/ui/primitives";
 import { ProductCard } from "@/ui/product-card";
 import { JobsList } from "./jobs";
+import { Studio } from "@/ui/studio";
 
 function greeting() {
   const h = new Date().getHours();
@@ -206,6 +207,7 @@ export default function HomeTab() {
   const auth = useAuth();
   if (auth.status !== "ready") return null;
   const { profile } = auth;
+  if (profile.role === "admin") return <Studio />;
   if (profile.role === "dealer") return <DealerHome profile={profile} />;
   if (profile.role === "technician")
     return (

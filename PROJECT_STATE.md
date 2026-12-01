@@ -1,6 +1,6 @@
 # PROJECT_STATE
 
-_Last updated: 2026-12-01 (IST morning). Califnco deadline: 2026-12-02 23:59 IST._
+_Last updated: 2026-12-01. Califnco deadline: 2026-12-02 23:59 IST._
 
 ## Verified in this environment
 
@@ -8,7 +8,7 @@ _Last updated: 2026-12-01 (IST morning). Califnco deadline: 2026-12-02 23:59 IST
 |---|---|
 | Domain unit tests (pricing, state machines, maintenance, referrals, claim guardrail, catalogue) | 22/22 pass |
 | Firestore security-rules tests (emulator) | 12/12 pass |
-| End-to-end API tests against emulators (order → admin → status, idempotency, oversell, price tampering, dealer approval and tier pricing, role escalation, Care, technician, cron and relay secrets, metrics, integration truthfulness) | 33/33 pass |
+| End-to-end API tests against emulators (order → admin → status, idempotency, oversell, price tampering, dealer approval and tier pricing, role escalation, Care, technician, cron and relay secrets, metrics, integration truthfulness, WhatsApp pairing hand-off, Instagram connect) | 42/42 pass |
 | Typecheck (domain, scripts, command, mobile) | clean |
 | Lint (command) | 0 errors, 7 warnings (`<img>` for remote creatives) |
 | Command production build (Next.js 16) | passes, 47 routes |
@@ -30,18 +30,18 @@ _Last updated: 2026-12-01 (IST morning). Califnco deadline: 2026-12-02 23:59 IST
 | Image AI | **Verified**: Cloudflare Workers AI (FLUX.1 schnell, free) — generated the catalogue photos and a real daily-post background; Gemini images need billing (switchable via `IMAGE_PROVIDER`) |
 | Product photos (58) | **Done** — generated with Cloudflare FLUX, reviewed one by one (4 regenerated to remove invented lettering), committed in `apps/command/public/products` |
 | Cloudinary | **Implemented but not configured** — Firestore-hosted fallback works for creatives |
-| Instagram daily publishing (+ token auto-refresh) | **Implemented but not configured** |
-| WhatsApp Status (WAHA + relay) | **Implemented**; verified against real WAHA up to the point where a linked number is required |
+| Instagram daily post + Story (+ token auto-refresh) | **Implemented**; connect from the Android Studio tab or the website by pasting a token (verified with Instagram, stored server-side). Not connected yet |
+| WhatsApp Status (WAHA GOWS + relay on Oracle Cloud Always Free) | **Implemented**: one-file Oracle setup (`infra/waha/oracle`), pairing-code linking from the app, self-healing relay. Verified against real WAHA up to the point where a linked number is required; VM not created yet |
 | FCM push | **Implemented**; needs `google-services.json` + a device build |
 | Email (Brevo) / SMS (TextBee) | **Implemented but not configured** |
-| Vercel deployment | **Not deployed** (needs your Vercel account) |
-| APK | **Not built** (needs your Expo account) |
+| Vercel deployment | **Live** at https://purora.vercel.app |
+| APK | **Built with EAS** (preview profile); admin accounts get the Studio tab |
 | GitHub | **Pushed** to https://github.com/Jaiwin10/Purora (main) |
 | Track B: Performance Intelligence trends, BI weekly AI reports, AquaGuide assistant, granular admin roles, tenant onboarding | **Not implemented** (designed for; listed in Command → Integrations) |
 
 ## Credentials / accounts still needed (see docs/SETUP.md)
 
-Firebase project + service account + `google-services.json`, Vercel project, Expo account, Razorpay test keys, Cloudinary, Instagram professional account + Meta app token, Brevo, TextBee, and an always-on machine for WAHA.
+Razorpay test keys, Cloudinary, Instagram Business account + Meta app token (pasted in Studio), Oracle Cloud account (one VM from `purora-oracle-setup.sh`), Brevo, TextBee.
 
 ## Known issues / notes
 
@@ -51,7 +51,6 @@ Firebase project + service account + `google-services.json`, Vercel project, Exp
 
 ## Next steps (in order)
 
-1. Firebase project → deploy rules/indexes → seed.
-2. Vercel deploy → Integrations page all green for configured services.
-3. EAS preview APK → install → record the demo (docs/DEMO.md).
-4. Instagram + WAHA linking → first real daily post and Status.
+1. Oracle VM from `purora-oracle-setup.sh` → Studio shows "No number linked" → pairing code → linked.
+2. Instagram token → Studio → Connect → first post + Story.
+3. Record the demo (docs/DEMO.md).

@@ -115,17 +115,17 @@ Values marked **SECRET** go only into Vercel / EAS / the WAHA `.env` — never i
 
 ## Instagram
 
-PURORA uses the **Instagram API with Instagram Login** (no Facebook Page required).
+PURORA uses the **Instagram API with Instagram Login** (no Facebook Page required). Posts and Stories go to the PURORA Instagram account.
 
-1. In the Instagram app: **Settings → Account type and tools → Switch to professional account** (Creator or Business) on the PURORA Instagram account.
-2. <https://developers.facebook.com/apps> → **Create app** → use case **Other** → type **Business**.
-3. In the app dashboard: **Add product → Instagram → API setup with Instagram login**.
-4. **App roles → Roles → Add people → Instagram Tester** → your PURORA Instagram username. In Instagram (web): **Settings → Apps and websites → Tester invites → Accept**.
-5. Back in **Instagram → API setup with Instagram login → Generate access tokens → Add account** → log in → copy the **access token** (long-lived, 60 days) and the **Instagram user ID** shown next to it.
-6. Vercel: `INSTAGRAM_USER_ID`, `INSTAGRAM_ACCESS_TOKEN` (**SECRET**). The daily job refreshes the token automatically every 20 days.
-7. Command → Integrations → Instagram → **Test connection** (shows `@username`). Then Growth Studio → **Run today's automation**.
+1. In the Instagram app: **Settings → Account type and tools → Switch to professional account → Business** (Stories through the API need a Business account).
+2. <https://developers.facebook.com/apps> → **Create app** → use case **Manage messaging & content on Instagram** (or **Other → Business**, then add the **Instagram** product).
+3. **App roles → Roles → Add people → Instagram Tester** → the PURORA Instagram username. In Instagram: **Settings → Apps and websites → Tester invites → Accept**.
+4. **Instagram → API setup with Instagram login → Generate access tokens → Add account** → log in → copy the **access token**.
+5. **Connect in PURORA** — Android app: **Studio → Instagram → paste the token → Connect Instagram** (or the website: **Publishing → Instagram**). PURORA verifies it with Instagram, shows `@username`, and stores it server-side only (Firestore `secrets/instagram`, unreadable by any client). It refreshes itself every 20 days.
+   *Alternative:* Vercel env vars `INSTAGRAM_USER_ID` and `INSTAGRAM_ACCESS_TOKEN` (**SECRET**). A token connected in PURORA takes precedence.
+6. Studio → **Post to Instagram** / **Post story**, or wait for the daily run (10:00 IST: post + Story + WhatsApp Status).
 
-The app can stay in **Development** mode: development apps can publish to accounts that have the tester role. Publishing limit: 50 posts per 24 hours.
+The app can stay in **Development** mode: development apps can publish to accounts that have a role on the app. Publishing limit: 50 posts per 24 hours.
 
 ## Email (Brevo)
 
@@ -143,7 +143,7 @@ The app can stay in **Development** mode: development apps can publish to accoun
 
 ## WhatsApp (WAHA)
 
-See [WHATSAPP.md](WHATSAPP.md) — it covers the secondary number, Docker, linking, and where to run it.
+See [WHATSAPP.md](WHATSAPP.md) — Oracle Cloud Always Free VM in one upload, linking with a pairing code from the app, risks and troubleshooting.
 
 ## Local development (no accounts needed)
 

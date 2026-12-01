@@ -9,7 +9,7 @@ import { enqueue } from "../outbox";
 import { generateJson } from "../integrations/gemini";
 import { generateBackground } from "../integrations/image-ai";
 import { uploadImage } from "../integrations/cloudinary";
-import { containerStatus, createContainer, publishContainer, mediaDetails } from "../integrations/instagram";
+import { containerStatus, createContainer, publishContainer, mediaDetails, instagramConnected } from "../integrations/instagram";
 import { recordIntegration } from "../integrations/status";
 import { composeCreative } from "./creative";
 
@@ -18,7 +18,7 @@ const MARKETABLE = ["ro", "uv", "uf", "multi", "dispenser", "kit", "accessory", 
 
 export type Objective = "AWARENESS" | "SALES" | "MAINTENANCE_REMINDER" | "LAUNCH";
 export type Tone = "CALM_PREMIUM" | "FRIENDLY" | "TECHNICAL" | "FESTIVE";
-export type Platform = "instagram" | "whatsapp_status";
+export type Platform = "instagram" | "instagram_story" | "whatsapp_status";
 
 export interface CampaignOptions {
   productId: string;
@@ -247,13 +247,15 @@ const postId = (campaignId: string, platform: Platform) => `${campaignId}_${plat
  * Publishes a campaign to Instagram. Idempotent: the post document records the container and media
  * ids, so retries resume where they stopped and never create a second post.
  */
-export async function publishInstagram(campaignId: string) {
+export async function publishInstagram(campaignId: string, kind: "feed" | "story" = "feed") {
   const cRef = db().collection("campaigns").doc(campaignId);
   const c = (await cRef.get()).data();
   if (!c) throw new ApiError(404, "NOT_FOUND", "Campaign not found.");
   if (c.status === "DRAFT") throw new ApiError(409, "NOT_APPROVED", "Approve the campaign before publishing.");
-  const ref = db().collection("socialPosts").doc(postId(campaignId, "instagram"));
-  const caption = fullCaption(c.copy);
+  const platform: Platform = kind === "story" ? "instagram_story" : "instagram";
+  const ref = db().collection("socialPosts").doc(postId(campaignId, platform));
+  const caption = kind === "story" ? c.copy.headline : fullCaption(c.copy);
+  const assetUrl: string = kind === "story" ? c.creative.statusUrl : c.creative.feedUrl;
 
   // Claim the post (prevents two concurrent publishers).
   const existing = await db().runTransaction(async (tx) => {
@@ -262,23 +264,23 @@ export async function publishInstagram(campaignId: string) {
     if (d?.status === "PUBLISHED") return d;
     if (d?.lockUntil && (d.lockUntil as Timestamp).toMillis() > Date.now()) throw new ApiError(409, "IN_PROGRESS", "Publishing is already in progress.");
     tx.set(ref, {
-      id: ref.id, platform: "instagram", campaignId, productId: c.productId, productName: c.productName, caption, hashtags: c.copy.hashtags,
-      assetUrl: c.creative.feedUrl, businessId: env.businessId, status: d?.status ?? "PENDING", attempts: (d?.attempts ?? 0) + 1,
+      id: ref.id, platform, campaignId, productId: c.productId, productName: c.productName, caption, hashtags: c.copy.hashtags,
+      assetUrl, businessId: env.businessId, status: d?.status ?? "PENDING", attempts: (d?.attempts ?? 0) + 1,
       lockUntil: Timestamp.fromMillis(Date.now() + 120_000), createdAt: d?.createdAt ?? FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
     return null;
   });
   if (existing) return { status: "PUBLISHED", mediaId: existing.mediaId, alreadyPublished: true };
 
-  if (!configured.instagram()) {
-    await ref.update({ status: "NOT_CONFIGURED", error: "Instagram credentials are not configured.", lockUntil: FieldValue.delete() });
-    await cRef.update({ status: "APPROVED", "publish.instagram": "NOT_CONFIGURED" });
+  if (!(await instagramConnected())) {
+    await ref.update({ status: "NOT_CONFIGURED", error: "Instagram isn't connected yet. Connect it in PURORA (Integrations, or Studio in the app).", lockUntil: FieldValue.delete() });
+    await cRef.update({ [`publish.${platform}`]: "NOT_CONFIGURED" });
     return { status: "NOT_CONFIGURED" };
   }
   try {
     let containerId: string | undefined = (await ref.get()).data()?.containerId;
     if (!containerId) {
-      containerId = (await createContainer(c.creative.feedUrl, caption)).id;
+      containerId = (await createContainer(assetUrl, caption, kind)).id;
       await ref.update({ containerId, status: "CONTAINER_CREATED" });
     }
     for (let i = 0; i < 10; i++) {
@@ -294,13 +296,13 @@ export async function publishInstagram(campaignId: string) {
     const media = await publishContainer(containerId);
     const details = await mediaDetails(media.id).catch(() => null);
     await ref.update({ status: "PUBLISHED", mediaId: media.id, permalink: details?.permalink ?? null, publishedAt: FieldValue.serverTimestamp(), error: FieldValue.delete(), lockUntil: FieldValue.delete() });
-    await cRef.update({ status: "PUBLISHED", "publish.instagram": "PUBLISHED", updatedAt: FieldValue.serverTimestamp() });
-    await db().runTransaction(async (tx) => enqueue(tx, { event: "CAMPAIGN_PUBLISHED", entityId: ref.id, to: "admins", title: "Instagram post published", body: `${c.productName} is live on Instagram.`, channels: ["push"] }));
+    await cRef.update({ ...(kind === "feed" ? { status: "PUBLISHED" } : {}), [`publish.${platform}`]: "PUBLISHED", updatedAt: FieldValue.serverTimestamp() });
+    await db().runTransaction(async (tx) => enqueue(tx, { event: "CAMPAIGN_PUBLISHED", entityId: ref.id, to: "admins", title: kind === "story" ? "Instagram story published" : "Instagram post published", body: `${c.productName} is live on Instagram${kind === "story" ? " Stories" : ""}.`, channels: ["push"] }));
     return { status: "PUBLISHED", mediaId: media.id, permalink: details?.permalink ?? null };
   } catch (e) {
     const msg = (e as Error).message.slice(0, 400);
     await ref.update({ status: "FAILED", error: msg, lockUntil: FieldValue.delete(), updatedAt: FieldValue.serverTimestamp() });
-    await cRef.update({ "publish.instagram": "FAILED" });
+    await cRef.update({ [`publish.${platform}`]: "FAILED" });
     await db().runTransaction(async (tx) => enqueue(tx, { event: "CAMPAIGN_FAILED", entityId: `${ref.id}_${Date.now()}`, to: "admins", title: "Instagram publish failed", body: msg, channels: ["push"] }));
     return { status: "FAILED", error: msg };
   }
@@ -314,10 +316,11 @@ export async function queueWhatsAppStatus(campaignId: string) {
   await db().runTransaction(async (tx) => {
     const d = (await tx.get(ref)).data();
     if (d && ["QUEUED", "CLAIMED", "PUBLISHED"].includes(d.status)) return;
+    // A fresh queue (or a re-queue after FAILED/EXPIRED) gets a full set of attempts.
     tx.set(ref, {
       id: ref.id, platform: "whatsapp_status", campaignId, productId: c.productId, productName: c.productName,
       caption: `${c.copy.headline}\n${c.copy.subline}`.slice(0, 650), hashtags: [], assetUrl: c.creative.statusUrl,
-      status: "QUEUED", attempts: d?.attempts ?? 0, businessId: env.businessId,
+      status: "QUEUED", attempts: 0, error: FieldValue.delete(), businessId: env.businessId,
       queuedAt: FieldValue.serverTimestamp(), createdAt: d?.createdAt ?? FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
   });
@@ -392,11 +395,12 @@ export async function runDailyCampaign(trigger: "cron" | "manual", actorUid = "s
       await db().collection("campaigns").doc(campaignId).update({ selectionReason: pick.reason, day });
     }
     const ig = await publishInstagram(campaignId);
+    const story = await publishInstagram(campaignId, "story").catch((e) => ({ status: "FAILED", error: (e as Error).message }));
     const wa = await queueWhatsAppStatus(campaignId);
     const done = ig.status === "PUBLISHED" || ig.status === "NOT_CONFIGURED";
-    await lockRef.update({ status: done ? "DONE" : "FAILED", instagram: ig.status, whatsapp: wa.status, finishedAt: FieldValue.serverTimestamp(), leaseUntil: FieldValue.delete(), error: "error" in ig ? ig.error : FieldValue.delete() });
-    await recordIntegration("scheduler", true, `Daily campaign ${day}: Instagram ${ig.status}, WhatsApp ${wa.status}`);
-    return { day, skipped: false, campaignId, selection, instagram: ig, whatsapp: wa };
+    await lockRef.update({ status: done ? "DONE" : "FAILED", instagram: ig.status, instagramStory: story.status, whatsapp: wa.status, finishedAt: FieldValue.serverTimestamp(), leaseUntil: FieldValue.delete(), error: "error" in ig ? ig.error : FieldValue.delete() });
+    await recordIntegration("scheduler", true, `Daily campaign ${day}: Instagram ${ig.status}, story ${story.status}, WhatsApp ${wa.status}`);
+    return { day, skipped: false, campaignId, selection, instagram: ig, instagramStory: story, whatsapp: wa };
   } catch (e) {
     const msg = (e as Error).message.slice(0, 400);
     await lockRef.update({ status: "FAILED", error: msg, leaseUntil: FieldValue.delete(), finishedAt: FieldValue.serverTimestamp() });

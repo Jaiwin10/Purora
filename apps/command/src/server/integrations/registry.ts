@@ -5,7 +5,7 @@ import { configured, env } from "../env";
 import { pingGemini } from "./gemini";
 import { pingCloudinary } from "./cloudinary";
 import { pingRazorpay, isTestMode } from "./razorpay";
-import { pingInstagram } from "./instagram";
+import { pingInstagram, instagramConnected } from "./instagram";
 import { recordIntegration, type IntegrationName } from "./status";
 
 export interface IntegrationView {
@@ -21,7 +21,7 @@ export interface IntegrationView {
   setup: string;
 }
 
-const DEFS: { name: IntegrationName; label: string; purpose: string; isConfigured: () => boolean; setup: string; testable: boolean }[] = [
+const DEFS: { name: IntegrationName; label: string; purpose: string; isConfigured: () => boolean | Promise<boolean>; setup: string; testable: boolean }[] = [
   { name: "firebase-auth", label: "Firebase Authentication", purpose: "Sign-in for customers, dealers, technicians and admins", isConfigured: configured.firebase, setup: "docs/SETUP.md#firebase", testable: true },
   { name: "firestore", label: "Cloud Firestore", purpose: "Database shared by the app, Command and the API", isConfigured: configured.firebase, setup: "docs/SETUP.md#firebase", testable: true },
   { name: "fcm", label: "Firebase Cloud Messaging", purpose: "Push notifications to the Android app", isConfigured: configured.firebase, setup: "docs/SETUP.md#push-notifications", testable: false },
@@ -29,7 +29,7 @@ const DEFS: { name: IntegrationName; label: string; purpose: string; isConfigure
   { name: "gemini", label: "Gemini (text)", purpose: "Campaign copy, captions and hashtags", isConfigured: configured.gemini, setup: "docs/SETUP.md#gemini", testable: true },
   { name: "gemini-image", label: "Image AI (backgrounds)", purpose: "AI backgrounds for campaign creatives — Gemini or Cloudflare Workers AI (IMAGE_PROVIDER)", isConfigured: configured.imageAi, setup: "docs/SETUP.md#gemini", testable: false },
   { name: "cloudinary", label: "Cloudinary", purpose: "Public hosting for creatives and product media", isConfigured: configured.cloudinary, setup: "docs/SETUP.md#cloudinary", testable: true },
-  { name: "instagram", label: "Instagram publishing", purpose: "Daily automated product post", isConfigured: configured.instagram, setup: "docs/SETUP.md#instagram", testable: true },
+  { name: "instagram", label: "Instagram publishing", purpose: "Daily product post and Story — connect from PURORA or set env vars", isConfigured: instagramConnected, setup: "docs/SETUP.md#instagram", testable: true },
   { name: "whatsapp", label: "WhatsApp Status (WAHA)", purpose: "Daily Status on the secondary number via the local relay", isConfigured: configured.whatsappRelay, setup: "docs/SETUP.md#whatsapp-waha", testable: false },
   { name: "email", label: "Email (Brevo)", purpose: "Transactional email", isConfigured: configured.brevo, setup: "docs/SETUP.md#email-brevo", testable: false },
   { name: "sms", label: "SMS (TextBee)", purpose: "Order and service SMS through an Android gateway phone", isConfigured: configured.textbee, setup: "docs/SETUP.md#sms-textbee", testable: false },
@@ -41,19 +41,21 @@ const iso = (t: any) => (t?.toDate ? t.toDate().toISOString() : null);
 export async function listIntegrations(): Promise<IntegrationView[]> {
   const snaps = await adminDb().collection("integrationStatus").get();
   const rec = new Map(snaps.docs.map((d) => [d.id, d.data()]));
-  return DEFS.map((d) => {
+  const isOn = await Promise.all(DEFS.map((d) => Promise.resolve(d.isConfigured()).catch(() => false)));
+  return DEFS.map((d, i) => {
     const r = rec.get(d.name) ?? {};
+    const configuredNow = isOn[i];
     let state: IntegrationState;
-    if (!d.isConfigured()) state = "NOT_CONFIGURED";
+    if (!configuredNow) state = "NOT_CONFIGURED";
     else if (r.lastResult === "ERROR" && (!r.lastSuccessAt || r.lastErrorAt?.toMillis() > r.lastSuccessAt?.toMillis())) state = "FAILED";
     else if (r.lastResult === "OK") state = d.name === "razorpay" && isTestMode() ? "SANDBOX" : "VERIFIED";
     else state = d.name === "razorpay" && isTestMode() ? "SANDBOX" : "NOT_CONFIGURED";
     // Configured but never exercised: say so instead of claiming verification.
-    const neverRun = d.isConfigured() && !r.lastResult;
+    const neverRun = configuredNow && !r.lastResult;
     const { name: _n, lastResult: _l, lastDetail, lastSuccessAt, lastErrorAt, updatedAt: _u, ...extra } = r;
     return {
       name: d.name, label: d.label, purpose: d.purpose, state, testable: d.testable, setup: d.setup,
-      detail: neverRun ? "Configured — not yet exercised by a real call" : (lastDetail as string) ?? (d.isConfigured() ? "" : "Credentials not set"),
+      detail: neverRun ? "Configured — not yet exercised by a real call" : (lastDetail as string) ?? (configuredNow ? "" : "Credentials not set"),
       lastSuccessAt: iso(lastSuccessAt), lastErrorAt: iso(lastErrorAt),
       extra: JSON.parse(JSON.stringify(extra, (_k, v) => (v?.toDate ? v.toDate().toISOString() : v))),
     };

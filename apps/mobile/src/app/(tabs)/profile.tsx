@@ -31,7 +31,7 @@ export default function Profile() {
   }, [auth.status]);
   if (auth.status !== "ready") return null;
   const p = auth.profile;
-  const roleLabel = p.role === "dealer" ? `${p.dealer?.tier} dealer · ${p.dealer?.status === "APPROVED" ? "approved" : p.dealer?.status?.toLowerCase().replace("_", " ")}` : p.role === "technician" ? "Technician" : "Customer";
+  const roleLabel = p.role === "dealer" ? `${p.dealer?.tier} dealer · ${p.dealer?.status === "APPROVED" ? "approved" : p.dealer?.status?.toLowerCase().replace("_", " ")}` : p.role === "technician" ? "Technician" : p.role === "admin" ? "Admin" : "Customer";
   const ThemeBtn = ({ v, Icon, label }: { v: ThemePref; Icon: typeof Sun; label: string }) => (
     <Tap onPress={() => setPref(v)} accessibilityRole="radio" accessibilityState={{ checked: pref === v }} style={{ flex: 1, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: pref === v ? theme.text : "transparent" }}>
       <Icon size={16} color={pref === v ? theme.bg : theme.textMuted} /><Text variant="caption" style={{ color: pref === v ? theme.bg : theme.textMuted, fontFamily: "Manrope_700Bold" }}>{label}</Text>

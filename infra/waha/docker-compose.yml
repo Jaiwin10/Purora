@@ -1,15 +1,18 @@
 # PURORA WhatsApp Status stack: WAHA (WhatsApp HTTP API) + the PURORA relay.
-# Run on a machine that stays on (home server, mini PC, VPS). See docs/WHATSAPP.md.
+# Runs on any always-on Linux machine; the recommended host is an Oracle Cloud Always Free VM (see docs/WHATSAPP.md,
+# infra/waha/oracle). Outbound HTTPS only — nothing is exposed to the internet.
 #   cp .env.example .env   # fill in the values
 #   docker compose up -d
-#   open http://localhost:3000/dashboard  → scan the QR with the SECONDARY WhatsApp number
+# Link the SECONDARY number from the PURORA app: Studio → WhatsApp → Get pairing code.
 services:
   waha:
-    # Verified against WAHA 2026.10.1 (Core tier, WEBJS engine): POST /api/{session}/status/image is implemented in Core.
-    image: devlikeapro/waha:${WAHA_IMAGE_TAG:-latest}
+    # GOWS engine (Go, no browser): fits a 1 GB VM. Verified in WAHA 2026.10.1 Core: image Status (sendMedia) and
+    # pairing codes (auth/request-code) are implemented for GOWS. Tags: gows (x86_64), gows-arm (ARM64).
+    image: devlikeapro/waha:${WAHA_IMAGE_TAG:-gows}
     restart: unless-stopped
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "3" } }
     environment:
-      WHATSAPP_DEFAULT_ENGINE: WEBJS
+      WHATSAPP_DEFAULT_ENGINE: ${WAHA_ENGINE:-GOWS}
       WAHA_API_KEY: ${WAHA_API_KEY:?set WAHA_API_KEY in .env}
       WAHA_DASHBOARD_USERNAME: ${WAHA_DASHBOARD_USERNAME:-admin}
       WAHA_DASHBOARD_PASSWORD: ${WAHA_DASHBOARD_PASSWORD:?set WAHA_DASHBOARD_PASSWORD in .env}
@@ -25,7 +28,7 @@ services:
     ports:
       - "127.0.0.1:${WAHA_LOCAL_PORT:-3000}:3000"
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/ping || exit 1"]
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/ping').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 5
@@ -33,6 +36,7 @@ services:
   relay:
     image: node:22-alpine
     restart: unless-stopped
+    logging: { driver: json-file, options: { max-size: "5m", max-file: "2" } }
     depends_on:
       waha:
         condition: service_healthy
@@ -47,4 +51,4 @@ services:
       WAHA_API_KEY: ${WAHA_API_KEY}
       WAHA_SESSION: ${WAHA_SESSION:-default}
       RELAY_ID: ${RELAY_ID:-purora-relay}
-      POLL_SECONDS: ${POLL_SECONDS:-60}
+      POLL_SECONDS: ${POLL_SECONDS:-60}   # fallback only; PURORA tells the relay how often to poll

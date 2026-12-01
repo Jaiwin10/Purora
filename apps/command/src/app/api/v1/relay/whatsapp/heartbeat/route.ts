@@ -13,6 +13,5 @@ const Input = z.object({
 
 export const POST = rawRoute(async ({ req }) => {
   requireSecret(req, env.relaySecret);
-  await heartbeat(req.headers.get("x-relay-id") ?? "relay", await body(req, Input));
-  return ok({ recorded: true });
+  return ok({ recorded: true, ...(await heartbeat(req.headers.get("x-relay-id") ?? "relay", await body(req, Input))) });
 });
