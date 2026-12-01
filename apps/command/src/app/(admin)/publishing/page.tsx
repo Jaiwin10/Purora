@@ -56,7 +56,7 @@ export default function Publishing() {
                   {p.wahaHttpStatus && <p className="mt-1 text-xs text-mist">WAHA responded HTTP {p.wahaHttpStatus}</p>}
                 </div>
                 <Badge tone={tone(p.status)}>{p.status.replaceAll("_", " ").toLowerCase()}</Badge>
-                {(p.status === "FAILED" || (platform === "instagram" && p.status !== "PUBLISHED" && p.status !== "NOT_CONFIGURED")) && (
+                {(p.status === "FAILED" || (platform === "instagram" && p.status !== "PUBLISHED")) && (
                   <Button size="sm" variant="ghost" loading={busy === p.id} onClick={async () => {
                     setBusy(p.id);
                     try { await api(`/api/v1/growth/posts/${p.id}/retry`, { body: {} }); toast("good", "Retry started."); } catch (e: any) { toast("bad", e.message); } finally { setBusy(null); }
