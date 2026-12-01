@@ -154,7 +154,7 @@ export async function checkout(caller: Caller, input: CheckoutInput) {
       try {
         const rzp = await createRazorpayOrder(order.total, order.number, { orderId, userId: caller.uid });
         rzpOrderId = rzp.id;
-        await db().collection("orders").doc(orderId).update({ razorpayOrderId: rzp.id, updatedAt: FieldValue.serverTimestamp() });
+        await db().collection("orders").doc(orderId).update({ razorpayOrderId: rzp.id, razorpayKeyId: env.razorpay.keyId, updatedAt: FieldValue.serverTimestamp() });
         await db().collection("payments").doc(rzp.id).set({
           razorpayOrderId: rzp.id, orderId, userId: caller.uid, amount: order.total, currency: "INR", status: "CREATED",
           businessId: env.businessId, createdAt: FieldValue.serverTimestamp(),
