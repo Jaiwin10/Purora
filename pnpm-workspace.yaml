@@ -1,0 +1,11 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "scripts"
+  - "firebase"
+onlyBuiltDependencies:
+  - sharp
+  - esbuild
+  - protobufjs
+  - unrs-resolver
+  - "@firebase/util"

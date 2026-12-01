@@ -1,0 +1,20 @@
+{
+  "name": "@purora/scripts",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "seed": "tsx src/seed.ts",
+    "images": "tsx src/generate-product-images.ts",
+    "upload-images": "tsx src/upload-images.ts",
+    "set-role": "tsx src/set-role.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@purora/domain": "workspace:*",
+    "firebase-admin": "^13.5.0",
+    "dotenv": "^17.2.0",
+    "sharp": "^0.34.4"
+  },
+  "devDependencies": { "tsx": "^4.20.0", "typescript": "~5.9.3", "@types/node": "^22" }
+}

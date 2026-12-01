@@ -1,0 +1,23 @@
+{
+  "name": "purora",
+  "private": true,
+  "version": "1.0.0",
+  "description": "PURORA — the operating system for water purification businesses",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "bootstrap": "node scripts/bootstrap.mjs",
+    "dev:command": "pnpm --filter command dev",
+    "dev:mobile": "pnpm --filter mobile start",
+    "test": "pnpm -r --if-present test",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-purora \"pnpm --filter @purora/firebase-tests test\"",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint",
+    "build:command": "pnpm --filter command build",
+    "seed": "pnpm --filter @purora/scripts seed",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-purora"
+  },
+  "devDependencies": {
+    "firebase-tools": "^15.37.0"
+  }
+}
