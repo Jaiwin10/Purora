@@ -40,7 +40,8 @@ const config: ExpoConfig = {
     ["expo-build-properties", { android: { usesCleartextTraffic: process.env.EXPO_PUBLIC_USE_EMULATORS === "1" } }],
   ],
   experiments: { typedRoutes: true, reactCompiler: true },
-  extra: { eas: { projectId: process.env.EAS_PROJECT_ID } },
+  owner: "jaiwin",
+  extra: { eas: { projectId: "1407e92d-b7cc-4756-be7a-44e2061e4afd" } },
 };
 
 export default config;
