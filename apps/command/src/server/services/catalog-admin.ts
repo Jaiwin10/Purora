@@ -26,7 +26,7 @@ export async function updateProduct(adminUid: string, productId: string, input: 
   return db.runTransaction(async (tx) => {
     const p = (await tx.get(ref)).data();
     if (!p || p.businessId !== env.businessId) throw new ApiError(404, "PRODUCT_NOT_FOUND", "Product not found.");
-    const next = { ...p, ...input };
+    const next = { ...p, ...input } as { dealerPrice: number; retailPrice: number };
     if (next.dealerPrice >= next.retailPrice) throw new ApiError(422, "VALIDATION_FAILED", "Dealer price must be below the retail price.");
     tx.update(ref, { ...input, updatedAt: FieldValue.serverTimestamp() });
     const before = Object.fromEntries(Object.keys(input).map((k) => [k, p[k]]));

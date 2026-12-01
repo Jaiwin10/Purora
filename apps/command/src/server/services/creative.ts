@@ -7,14 +7,14 @@ import { formatINR, retailUnitPrice } from "@purora/domain";
 import { env } from "../env";
 
 const ASSETS = join(process.cwd(), "src/server/assets");
-let fonts: { display: opentype.Font; text: opentype.Font; textBold: opentype.Font } | null = null;
+let fonts: { display: opentype.Font; text: opentype.Font; textBold: opentype.Font; fallback: opentype.Font } | null = null;
 function loadFonts() {
   if (fonts) return fonts;
   const load = (f: string) => {
     const b = readFileSync(join(ASSETS, "fonts", f));
     return opentype.parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength));
   };
-  fonts = { display: load("Sora-Bold.ttf"), text: load("Manrope-Medium.ttf"), textBold: load("Manrope-Bold.ttf") };
+  fonts = { display: load("Sora-Bold.ttf"), text: load("Manrope-Medium.ttf"), textBold: load("Manrope-Bold.ttf"), fallback: load("Manrope-Bold-ext.ttf") };
   return fonts;
 }
 
@@ -24,7 +24,7 @@ function wrap(font: opentype.Font, text: string, size: number, maxWidth: number,
   let cur = "";
   for (const w of words) {
     const test = cur ? `${cur} ${w}` : w;
-    if (font.getAdvanceWidth(test, size) <= maxWidth) cur = test;
+    if (width(font, test, size) <= maxWidth) cur = test;
     else {
       if (cur) lines.push(cur);
       cur = w;
@@ -39,8 +39,31 @@ function wrap(font: opentype.Font, text: string, size: number, maxWidth: number,
   return lines;
 }
 
-const path = (font: opentype.Font, text: string, x: number, y: number, size: number, fill: string) =>
-  `<path d="${font.getPath(text, x, y, size).toPathData(2)}" fill="${fill}"/>`;
+/** Splits text into runs so glyphs missing from the primary font (e.g. ₹) use the fallback font. */
+function runs(font: opentype.Font, text: string) {
+  const fb = loadFonts().fallback;
+  const out: { font: opentype.Font; text: string }[] = [];
+  for (const ch of text) {
+    const f = font.charToGlyphIndex(ch) > 0 || ch === " " ? font : fb;
+    const last = out[out.length - 1];
+    if (last && last.font === f) last.text += ch;
+    else out.push({ font: f, text: ch });
+  }
+  return out;
+}
+
+const width = (font: opentype.Font, text: string, size: number) => runs(font, text).reduce((w, r) => w + r.font.getAdvanceWidth(r.text, size), 0);
+
+function path(font: opentype.Font, text: string, x: number, y: number, size: number, fill: string) {
+  let cx = x;
+  return runs(font, text)
+    .map((r) => {
+      const d = r.font.getPath(r.text, cx, y, size).toPathData(2);
+      cx += r.font.getAdvanceWidth(r.text, size);
+      return `<path d="${d}" fill="${fill}"/>`;
+    })
+    .join("");
+}
 
 export interface CreativeProduct {
   id: string;
@@ -134,7 +157,7 @@ export async function composeCreative(opts: {
   }
   // Price chip and CTA, computed from catalogue data.
   const chipY = H - (format === "feed" ? 92 : 200);
-  const priceW = f.textBold.getAdvanceWidth(price, 36) + 56;
+  const priceW = width(f.textBold, price, 36) + 56;
   parts.push(`<rect x="80" y="${chipY - 50}" width="${priceW}" height="70" rx="35" fill="#D7F36A"/>`);
   parts.push(path(f.textBold, price, 108, chipY - 3, 36, "#101719"));
   if (product.discountPercent > 0) {
@@ -142,7 +165,7 @@ export async function composeCreative(opts: {
     parts.push(path(f.text, off, 80 + priceW + 22, chipY - 4, 30, "#D7F36A"));
   }
   const cta = copy.cta.slice(0, 28);
-  const ctaW = f.textBold.getAdvanceWidth(cta, 28);
+  const ctaW = width(f.textBold, cta, 28);
   parts.push(path(f.textBold, cta, W - 80 - ctaW, chipY - 4, 28, "#F4F2EA"));
   // Wordmark label (text), next to the unaltered logo tile.
   parts.push(path(f.textBold, "PURORA", 168, 96, 28, "#F4F2EA"));

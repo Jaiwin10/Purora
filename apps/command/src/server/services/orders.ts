@@ -272,7 +272,7 @@ export async function updateOrderStatus(orderId: string, to: OrderStatus, actor:
     if (to === "CANCELLED") {
       productSnaps.forEach((ps, i) => {
         const line = order.lines[i];
-        if (ps.exists) moveStock(tx, ps.ref, ps.data() as any, line.quantity, "ORDER_CANCELLED", { orderId, actorUid: actor.uid });
+        if (ps.exists) moveStock(tx, ps.ref as DocumentReference, ps.data() as any, line.quantity, "ORDER_CANCELLED", { orderId, actorUid: actor.uid });
       });
       if (order.paymentStatus === "PAID") patch.paymentStatus = "REFUND_PENDING";
       if (order.creditApplied > 0) {

@@ -22,3 +22,4 @@ infra/waha/.media
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
+.demo-accounts.local.json

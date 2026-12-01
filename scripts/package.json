@@ -7,7 +7,7 @@
     "seed": "tsx src/seed.ts",
     "images": "tsx src/generate-product-images.ts",
     "upload-images": "tsx src/upload-images.ts",
-    "set-role": "tsx src/set-role.ts",
+    "e2e": "tsx src/e2e-api.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

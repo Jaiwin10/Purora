@@ -47,6 +47,9 @@ export interface Product {
   active: boolean;
   featured: boolean;
   /** Purifier sizing data used by AquaGuide; null for non-purifiers. */
+  /** Tenant that owns the product (set when stored in Firestore). */
+  businessId?: string;
+  imageUrl?: string | null;
   sizing: { maxTdsPpm: number; sources: ("municipal" | "borewell" | "tanker")[]; storageLitres: number; litresPerHour: number; needsPower: boolean } | null;
 }
 
