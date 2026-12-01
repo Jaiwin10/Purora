@@ -23,7 +23,8 @@
         "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "purora-89c43",
         "EXPO_PUBLIC_FIREBASE_APP_ID": "1:137227045677:web:3310067f27484a459261a4",
         "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "137227045677",
-        "EXPO_PUBLIC_USE_EMULATORS": "0"
+        "EXPO_PUBLIC_USE_EMULATORS": "0",
+        "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a,armeabi-v7a"
       }
     },
     "production": {
@@ -38,7 +39,8 @@
         "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "purora-89c43",
         "EXPO_PUBLIC_FIREBASE_APP_ID": "1:137227045677:web:3310067f27484a459261a4",
         "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "137227045677",
-        "EXPO_PUBLIC_USE_EMULATORS": "0"
+        "EXPO_PUBLIC_USE_EMULATORS": "0",
+        "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a,armeabi-v7a"
       }
     }
   }
