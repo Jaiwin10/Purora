@@ -35,7 +35,7 @@ _Last updated: 2026-12-01 (IST morning). Califnco deadline: 2026-12-02 23:59 IST
 | Email (Brevo) / SMS (TextBee) | **Implemented but not configured** |
 | Vercel deployment | **Not deployed** (needs your Vercel account) |
 | APK | **Not built** (needs your Expo account) |
-| GitHub | **Not pushed** — this session can't access `Jaiwin10/Purora-` yet |
+| GitHub | **Pushed** to https://github.com/Jaiwin10/Purora (main) |
 | Track B: Performance Intelligence trends, BI weekly AI reports, AquaGuide assistant, granular admin roles, tenant onboarding | **Not implemented** (designed for; listed in Command → Integrations) |
 
 ## Credentials / accounts still needed (see docs/SETUP.md)
@@ -50,9 +50,8 @@ Firebase project + service account + `google-services.json`, Gemini API key, Ver
 
 ## Next steps (in order)
 
-1. Restore GitHub access → push.
-2. Gemini key → generate the 58 product photos → commit.
-3. Firebase project → deploy rules/indexes → seed.
-4. Vercel deploy → Integrations page all green for configured services.
-5. EAS preview APK → install → record the demo (docs/DEMO.md).
-6. Instagram + WAHA linking → first real daily post and Status.
+1. Gemini key → generate the 58 product photos → commit.
+2. Firebase project → deploy rules/indexes → seed.
+3. Vercel deploy → Integrations page all green for configured services.
+4. EAS preview APK → install → record the demo (docs/DEMO.md).
+5. Instagram + WAHA linking → first real daily post and Status.
