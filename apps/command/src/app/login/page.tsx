@@ -43,8 +43,8 @@ function LiquidStage() {
         b.life -= 0.012;
         if (b.life <= 0) { blobs.splice(i, 1); continue; }
         const g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
-        g.addColorStop(0, `rgba(130,222,212,${0.32 * b.life})`);
-        g.addColorStop(0.55, `rgba(134,175,255,${0.12 * b.life})`);
+        g.addColorStop(0, `rgba(185,168,255,${0.34 * b.life})`);
+        g.addColorStop(0.55, `rgba(255,179,138,${0.12 * b.life})`);
         g.addColorStop(1, "rgba(16,23,25,0)");
         ctx.fillStyle = g;
         ctx.beginPath();
@@ -129,9 +129,9 @@ export default function LoginPage() {
           <div className="reveal-img mb-10 w-fit rounded-[28px] shadow-[0_40px_120px_-30px_rgba(130,222,212,.45)]">
             <Image src="/brand/purora-tile.png" alt="PURORA" width={168} height={168} priority className="rounded-[26px]" />
           </div>
-          <p className="reveal mb-4 text-[11px] font-bold uppercase tracking-[.34em] text-aqua">PURORA Command</p>
+          <p className="reveal text-aurora mb-4 w-fit text-[11px] font-bold uppercase tracking-[.34em]">PURORA Command</p>
           <h1 className="reveal font-display text-5xl font-semibold leading-[1.02] tracking-tight md:text-7xl" style={{ animationDelay: ".1s" }}>
-            Run the whole<br />water business<br /><span className="text-aqua">from one place.</span>
+            Run the whole<br />water business<br /><span className="text-aurora">from one place.</span>
           </h1>
           <p className="reveal mt-6 max-w-md text-mist" style={{ animationDelay: ".2s" }}>Orders, dealers, service, inventory and the daily marketing engine — live from the same data your customers see.</p>
         </div>

@@ -15,7 +15,7 @@ export function Button({ variant = "primary", size = "md", loading, className, c
       className={cx(
         "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-[background,transform,opacity] duration-200 active:scale-[.97] disabled:opacity-45 disabled:pointer-events-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-aqua",
         size === "sm" ? "h-8 px-3.5 text-xs" : "h-10 px-5 text-sm",
-        variant === "primary" && "bg-aqua text-ink hover:bg-[#9ae8df]",
+        variant === "primary" && "bg-linear-to-r from-lime to-aqua text-ink shadow-[0_10px_30px_-14px_rgba(215,243,106,.7)] hover:brightness-110",
         variant === "lime" && "bg-lime text-ink hover:bg-[#e2f88f]",
         variant === "ghost" && "border border-line text-porcelain hover:bg-white/5",
         variant === "quiet" && "text-mist hover:text-porcelain hover:bg-white/5",
@@ -166,7 +166,7 @@ export function PageHeader({ eyebrow, title, children }: { eyebrow: string; titl
   return (
     <div className="reveal mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <p className="mb-2 text-[11px] font-bold uppercase tracking-[.28em] text-aqua">{eyebrow}</p>
+        <p className="text-aurora mb-2 w-fit text-[11px] font-bold uppercase tracking-[.28em]">{eyebrow}</p>
         <h1 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">{title}</h1>
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
@@ -176,9 +176,11 @@ export function PageHeader({ eyebrow, title, children }: { eyebrow: string; titl
 
 export function Stat({ label, value, sub, tone }: { label: string; value: React.ReactNode; sub?: React.ReactNode; tone?: "lime" | "aqua" | "warn" }) {
   return (
-    <Card className="reveal p-5">
+    <Card className="reveal relative overflow-hidden p-5">
+      <span aria-hidden className={cx("pointer-events-none absolute -right-12 -top-12 size-36 rounded-full blur-2xl", tone === "lime" ? "bg-lime/15" : tone === "warn" ? "bg-apricot/20" : "bg-lavender/15")} />
+      <span aria-hidden className="pointer-events-none absolute inset-x-5 top-0 h-px bg-linear-to-r from-transparent via-lavender/60 to-transparent" />
       <p className="text-[11px] font-bold uppercase tracking-[.2em] text-dim">{label}</p>
-      <p className={cx("mt-3 font-display text-3xl font-semibold tabular-nums", tone === "lime" && "text-lime", tone === "aqua" && "text-aqua", tone === "warn" && "text-warn")}>{value}</p>
+      <p className={cx("mt-3 font-display text-3xl font-semibold tabular-nums", tone === "lime" && "text-lime", tone === "aqua" && "text-aqua", tone === "warn" && "text-apricot")}>{value}</p>
       {sub && <p className="mt-1.5 text-xs text-mist">{sub}</p>}
     </Card>
   );

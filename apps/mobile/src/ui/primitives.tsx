@@ -2,9 +2,10 @@ import { forwardRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text as RNText, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
 import * as Haptics from "expo-haptics";
+import { LinearGradient } from "expo-linear-gradient";
 import { Eye, EyeOff, AlertTriangle, PackageOpen } from "lucide-react-native";
 import { useTheme } from "@/providers/theme";
-import { font, radius, space } from "./tokens";
+import { font, palette, radius, space } from "./tokens";
 
 type Variant = "display" | "title" | "heading" | "body" | "bodyBold" | "caption" | "label" | "price";
 const VARIANTS: Record<Variant, TextStyle> = {
@@ -53,8 +54,9 @@ export function Button({ title, onPress, variant = "primary", loading, disabled,
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       disabled={disabled || loading}
       onPress={onPress}
-      style={[{ height: small ? 40 : 54, paddingHorizontal: small ? 16 : 22, borderRadius: radius.pill, backgroundColor: bg, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, opacity: disabled ? 0.45 : 1, borderWidth: variant === "ghost" || variant === "danger" ? 1 : 0, borderColor: variant === "danger" ? theme.bad : theme.line }, style]}
+      style={[{ height: small ? 40 : 54, paddingHorizontal: small ? 16 : 22, borderRadius: radius.pill, backgroundColor: bg, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, opacity: disabled ? 0.45 : 1, overflow: "hidden", borderWidth: variant === "ghost" || variant === "danger" ? 1 : 0, borderColor: variant === "danger" ? theme.bad : theme.line }, style]}
     >
+      {variant === "signal" && <LinearGradient colors={[palette.lime, palette.aqua]} start={{ x: 0, y: 0.5 }} end={{ x: 1, y: 0.5 }} style={StyleSheet.absoluteFill} />}
       {loading ? <ActivityIndicator color={fg} /> : icon}
       <Text variant="bodyBold" style={{ color: fg, fontSize: small ? 13.5 : 15.5 }}>{title}</Text>
     </Tap>

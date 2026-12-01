@@ -6,7 +6,7 @@ import { useProfile } from "@/providers/auth";
 import { useTheme } from "@/providers/theme";
 import { ProductImage } from "./product-image";
 import { Text, Tap } from "./primitives";
-import { radius } from "./tokens";
+import { palette, radius } from "./tokens";
 
 /** Price as the current viewer will pay it: retail (with discount) or this dealer's wholesale tier price. */
 export function usePriceFor() {
@@ -31,8 +31,8 @@ export function ProductCard({ p, width, index = 0 }: { p: Product; width: number
       <Tap onPress={() => router.push({ pathname: "/product/[id]", params: { id: p.id } })} accessibilityRole="button" accessibilityLabel={`${p.name}, ${formatINR(price.unit)}`}>
         <ProductImage p={p} style={{ width, height: width * 1.08 }} rounded={radius.lg} />
         {p.discountPercent > 0 && !price.wholesale && (
-          <View style={{ position: "absolute", top: 10, left: 10, backgroundColor: theme.signal, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 }}>
-            <Text variant="caption" style={{ color: theme.onSignal, fontFamily: "Manrope_700Bold", fontSize: 11 }}>{p.discountPercent}% off</Text>
+          <View style={{ position: "absolute", top: 10, left: 10, backgroundColor: palette.apricot, borderRadius: 99, paddingHorizontal: 9, paddingVertical: 3 }}>
+            <Text variant="caption" style={{ color: palette.ink, fontFamily: "Manrope_700Bold", fontSize: 11 }}>{p.discountPercent}% off</Text>
           </View>
         )}
         <View style={{ paddingTop: 10, gap: 2 }}>

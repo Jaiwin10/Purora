@@ -38,7 +38,7 @@ const NAV = [
 export function Ambient({ mode = "command" }: { mode?: "command" | "growth" }) {
   return (
     <>
-      <div className="ambient" data-mode={mode} aria-hidden><span /><span /><span /></div>
+      <div className="ambient" data-mode={mode} aria-hidden><span /><span /><span /><span /></div>
       <div className="grain" aria-hidden />
     </>
   );
@@ -63,7 +63,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             <Image src="/brand/purora-tile-192.png" alt="PURORA" width={36} height={36} className="rounded-[9px]" priority />
             <div className="leading-tight">
               <p className="font-display text-sm font-semibold tracking-[.18em]">PURORA</p>
-              <p className="text-[10px] font-bold uppercase tracking-[.3em] text-aqua">Command</p>
+              <p className="text-aurora text-[10px] font-bold uppercase tracking-[.3em]">Command</p>
             </div>
           </Link>
           <nav className="scrollbar-thin flex-1 space-y-6 overflow-y-auto" aria-label="Main">
@@ -75,10 +75,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     const active = href === "/" ? path === "/" : path.startsWith(href);
                     return (
                       <li key={href}>
-                        <Link href={href} className={cx("group flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition", active ? "bg-aqua/10 text-porcelain" : "text-mist hover:bg-white/4 hover:text-porcelain")}>
+                        <Link href={href} className={cx("group flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition", active ? "bg-linear-to-r from-lavender/20 via-aqua/5 to-transparent text-porcelain" : "text-mist hover:bg-white/4 hover:text-porcelain")}>
                           <Icon className={cx("size-4", active ? "text-aqua" : "text-dim group-hover:text-mist")} />
                           {label}
-                          {active && <span className="ml-auto size-1.5 rounded-full bg-aqua" />}
+                          {active && <span className="ml-auto size-1.5 rounded-full bg-lime shadow-[0_0_10px_rgba(215,243,106,.8)]" />}
                         </Link>
                       </li>
                     );

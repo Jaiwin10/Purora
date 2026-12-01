@@ -58,7 +58,7 @@ export function RankBars({ rows }: { rows: { label: string; value: number; sub?:
       {rows.map((r) => (
         <li key={r.label} className="text-sm">
           <div className="mb-1 flex justify-between gap-3"><span className="truncate text-porcelain/90">{r.label}</span><span className="shrink-0 tabular-nums text-mist">{formatINR(r.value)}{r.sub ? ` · ${r.sub}` : ""}</span></div>
-          <div className="h-2 rounded-full bg-line/40"><div className="h-2 rounded-full bg-mineral" style={{ width: `${(r.value / max) * 100}%` }} /></div>
+          <div className="h-2 rounded-full bg-line/40"><div className="h-2 rounded-full bg-linear-to-r from-lavender to-aqua" style={{ width: `${(r.value / max) * 100}%` }} /></div>
         </li>
       ))}
     </ul>

@@ -116,7 +116,7 @@ export function CinematicIntro({ onDone }: { onDone: () => void }) {
           {/* Depth field: faint concentric light that scales with the camera push. */}
           <Group origin={vec(portal.x, portal.y)} transform={fieldShift}>
             <Circle c={vec(portal.x, portal.y)} r={bloomR} opacity={bloomOpacity}>
-              <RadialGradient c={vec(portal.x, portal.y)} r={W} colors={["rgba(130,222,212,0.55)", "rgba(42,76,138,0.18)", "transparent"]} />
+              <RadialGradient c={vec(portal.x, portal.y)} r={W} colors={["rgba(185,168,255,0.5)", "rgba(111,227,211,0.16)", "transparent"]} />
             </Circle>
           </Group>
 
@@ -131,7 +131,7 @@ export function CinematicIntro({ onDone }: { onDone: () => void }) {
             }
           >
             <Rect x={0} y={0} width={W} height={H}>
-              <LinearGradient start={vec(0, 0)} end={vec(W, H)} colors={["#1d5f63", "#82DED4", "#86AFFF", "#24406f"]} />
+              <LinearGradient start={vec(0, 0)} end={vec(W, H)} colors={["#3A2C6E", "#6FE3D3", "#B9A8FF", "#FFB38A"]} />
             </Rect>
           </Mask>
 

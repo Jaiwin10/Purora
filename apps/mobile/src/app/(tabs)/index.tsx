@@ -1,6 +1,8 @@
 import { useMemo } from "react";
 import { FlatList, View, useWindowDimensions } from "react-native";
 import { router } from "expo-router";
+import { LinearGradient } from "expo-linear-gradient";
+import { StyleSheet } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 import { collection, limit, orderBy, query, where } from "firebase/firestore";
 import { ArrowRight, Bell, Clock, Droplets, Repeat, Search, ShieldAlert, Store, Wrench } from "lucide-react-native";
@@ -119,13 +121,15 @@ function CustomerHome({ profile }: { profile: Profile }) {
       <LatestOrder uid={profile.uid} />
       <CareNudge uid={profile.uid} />
 
-      <Animated.View entering={FadeInDown.delay(120).duration(600)} style={{ marginTop: 28, marginHorizontal: 20, borderRadius: 28, overflow: "hidden", backgroundColor: "#101719", padding: 22, minHeight: 180, justifyContent: "flex-end" }}>
-        <View style={{ position: "absolute", right: -40, top: -40, width: 220, height: 220, borderRadius: 110, backgroundColor: "rgba(130,222,212,0.22)" }} />
-        <View style={{ position: "absolute", right: 30, top: 40, width: 90, height: 90, borderRadius: 45, backgroundColor: "rgba(215,243,106,0.18)" }} />
-        <Droplets size={26} color="#82DED4" />
+      <Animated.View entering={FadeInDown.delay(120).duration(600)} style={{ marginTop: 28, marginHorizontal: 20, borderRadius: 28, overflow: "hidden", backgroundColor: "#16131F", padding: 22, minHeight: 190, justifyContent: "flex-end" }}>
+        <LinearGradient colors={["#2A1F4A", "#163A35", "#121417"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <View style={{ position: "absolute", right: -50, top: -50, width: 230, height: 230, borderRadius: 115, backgroundColor: "rgba(255,179,138,0.22)" }} />
+        <View style={{ position: "absolute", right: 40, top: 46, width: 90, height: 90, borderRadius: 45, backgroundColor: "rgba(215,243,106,0.22)" }} />
+        <View style={{ position: "absolute", left: -30, bottom: -40, width: 140, height: 140, borderRadius: 70, backgroundColor: "rgba(185,168,255,0.20)" }} />
+        <Droplets size={26} color="#B9A8FF" />
         <Text variant="title" style={{ color: "#F4F2EA", marginTop: 12 }}>Not sure which{"\n"}purifier fits?</Text>
         <Text style={{ color: "rgba(244,242,234,0.7)", marginTop: 6 }}>Filter by your water source and household size.</Text>
-        <Tap onPress={() => router.push({ pathname: "/(tabs)/shop", params: { category: "ro" } })} style={{ marginTop: 14, alignSelf: "flex-start", backgroundColor: "#82DED4", borderRadius: 99, paddingHorizontal: 18, height: 40, justifyContent: "center" }}>
+        <Tap onPress={() => router.push({ pathname: "/(tabs)/shop", params: { category: "ro" } })} style={{ marginTop: 14, alignSelf: "flex-start", backgroundColor: "#D7F36A", borderRadius: 99, paddingHorizontal: 18, height: 40, justifyContent: "center" }}>
           <Text variant="bodyBold" style={{ color: "#101719" }}>Browse purifiers</Text>
         </Tap>
       </Animated.View>
