@@ -72,7 +72,7 @@ export async function businessMetrics(days = 30): Promise<Metrics> {
       dealerRevenue: "Revenue from wholesale (dealer) orders.",
       lowStock: "Active products whose stock is at or below their configured low-stock threshold, right now.",
     },
-    revenue, orders, aov: orders ? Math.round(revenue / orders) : 0,
+    revenue, orders, aov: orders ? Math.round(revenue / orders / 100) * 100 : 0,
     customers: perCustomer.size, repeatCustomers: [...perCustomer.values()].filter((n) => n > 1).length,
     dealerRevenue, cancelled,
     pendingDealers: pendingDealers.data().count, openService: openService.data().count,

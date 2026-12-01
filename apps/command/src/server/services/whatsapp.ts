@@ -18,7 +18,7 @@ export async function claimNextJob(relayId: string) {
     const claimed = await db().runTransaction(async (tx) => {
       const cur = (await tx.get(d.ref)).data();
       if (!cur) return null;
-      const expired = cur.status === "CLAIMED" && (cur.claimUntil as Timestamp | undefined)?.toMillis()! < Date.now();
+      const expired = cur.status === "CLAIMED" && ((cur.claimUntil as Timestamp | undefined)?.toMillis() ?? 0) < Date.now();
       if (cur.status !== "QUEUED" && !expired) return null;
       tx.update(d.ref, { status: "CLAIMED", claimedBy: relayId, claimUntil: Timestamp.fromMillis(Date.now() + 5 * 60_000), attempts: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() });
       return { jobId: d.id, imageUrl: cur.assetUrl as string, caption: cur.caption as string, attempt: (cur.attempts ?? 0) + 1 };

@@ -1,26 +1,57 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* PURORA Command — "a quiet control room under water". Dark by default for data visibility. */
+@theme {
+  --color-ink: #101719;
+  --color-graphite: #171f21;
+  --color-panel: #1b2427;
+  --color-line: #263236;
+  --color-porcelain: #f4f2ea;
+  --color-mist: #a9b8b6;
+  --color-dim: #6f8180;
+  --color-aqua: #82ded4;
+  --color-lime: #d7f36a;
+  --color-mineral: #86afff;
+  --color-lavender: #c3b8ee;
+  --color-good: #7fd99a;
+  --color-warn: #f2c46d;
+  --color-bad: #ff8a7a;
+  --font-display: var(--font-sora), ui-sans-serif, system-ui;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+:root { color-scheme: dark; }
+html, body { background: var(--color-ink); color: var(--color-porcelain); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--color-aqua); color: var(--color-ink); }
+
+/* Ambient background: three slow, low-contrast light fields. Never behind text at full strength. */
+.ambient { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.ambient span { position: absolute; border-radius: 50%; opacity: .32; will-change: transform; }
+.ambient span:nth-child(1) { width: 70vmax; height: 70vmax; left: -24vmax; top: -28vmax; background: radial-gradient(closest-side, rgba(31,111,115,.55), transparent); animation: drift1 46s ease-in-out infinite alternate; }
+.ambient span:nth-child(2) { width: 60vmax; height: 60vmax; right: -22vmax; top: 10vh; background: radial-gradient(closest-side, rgba(42,76,138,.45), transparent); animation: drift2 58s ease-in-out infinite alternate; }
+.ambient span:nth-child(3) { width: 50vmax; height: 50vmax; left: 25vw; bottom: -28vmax; background: radial-gradient(closest-side, rgba(61,107,92,.4), transparent); animation: drift3 64s ease-in-out infinite alternate; }
+.ambient[data-mode="growth"] span:nth-child(2) { background: radial-gradient(closest-side, rgba(91,75,154,.5), transparent); }
+.ambient[data-mode="growth"] span:nth-child(3) { background: radial-gradient(closest-side, rgba(106,127,42,.32), transparent); }
+.grain { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: .05; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+@keyframes drift1 { to { transform: translate(18vw, 14vh) scale(1.12); } }
+@keyframes drift2 { to { transform: translate(-16vw, 10vh) scale(.92); } }
+@keyframes drift3 { to { transform: translate(-10vw, -18vh) scale(1.08); } }
+
+/* Clip-path reveal (signature effect #8): content wipes up from a collapsed inset. */
+.reveal { animation: reveal .9s var(--ease-out-expo) both; }
+.reveal-img { animation: reveal-img 1.1s var(--ease-out-expo) both; }
+@keyframes reveal { from { clip-path: inset(100% 0 0 0); transform: translateY(18px); opacity: .2; } to { clip-path: inset(0 0 0 0); transform: none; opacity: 1; } }
+@keyframes reveal-img { from { clip-path: inset(12% 12% 12% 12% round 24px); transform: scale(1.15); } to { clip-path: inset(0 0 0 0 round 16px); transform: scale(1); } }
+@keyframes live { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
+.live-dot { animation: live 1.6s ease-in-out infinite; }
+@keyframes flash { from { background: rgba(215, 243, 106, .18); } to { background: transparent; } }
+.row-new { animation: flash 2.4s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient span, .reveal, .reveal-img, .live-dot, .row-new { animation: none !important; }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+.scrollbar-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: #2b383c; border-radius: 8px; }

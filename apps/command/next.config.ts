@@ -1,7 +1,12 @@
 import type { NextConfig } from "next";
+import { resolve } from "node:path";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@purora/domain"],
+  turbopack: {
+    root: resolve(__dirname, "../.."),
+    rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } },
+  },
   serverExternalPackages: ["firebase-admin", "sharp"],
   // Fonts and the logo tile are read from disk by the creative composer.
   outputFileTracingIncludes: { "/api/**/*": ["./src/server/assets/**/*", "./public/products/**/*"] },
