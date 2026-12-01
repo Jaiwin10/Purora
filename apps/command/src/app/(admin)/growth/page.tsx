@@ -107,9 +107,9 @@ function CampaignEditor({ id, onClose }: { id: string; onClose: () => void }) {
               </Card>
               <Card className="p-4">
                 <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><MessageCircle className="size-4 text-good" /> WhatsApp Status</p>
-                <p className="text-xs text-mist">{wa.data ? `${wa.data.status.toLowerCase()}${wa.data.publishedAt ? ` · ${dateTime(wa.data.publishedAt)}` : ""}` : "Not queued"}</p>
-                {wa.data?.error && <p className="mt-1 text-xs text-bad">{wa.data.error}</p>}
-                {!wa.data && <Button size="sm" className="mt-3" disabled={c.status === "DRAFT"} loading={busy === "wa"} onClick={() => act("wa", () => api(`/api/v1/growth/campaigns/${id}/publish`, { body: { platform: "whatsapp_status" } }), "Queued for the WAHA relay. It's marked published only when WAHA confirms.")}>Queue for Status</Button>}
+                <p className="text-xs text-mist">{wa.data ? `${wa.data.status.toLowerCase()}${wa.data.sharedAt ? ` · ${dateTime(wa.data.sharedAt)}` : ""}` : "Not prepared"}</p>
+                <p className="mt-1 text-xs text-dim">Posted from the Android app: Studio → WhatsApp Status (one tap, then confirm).</p>
+                {!wa.data && <Button size="sm" className="mt-3" disabled={c.status === "DRAFT"} loading={busy === "wa"} onClick={() => act("wa", () => api(`/api/v1/growth/campaigns/${id}/publish`, { body: { platform: "whatsapp_status" } }), "Ready — share it from the PURORA Android app.")}>Prepare for Status</Button>}
               </Card>
             </div>
           </div>

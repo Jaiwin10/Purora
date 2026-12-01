@@ -10,7 +10,6 @@ export const env = {
   businessId: e("PURORA_BUSINESS_ID") ?? "purora-demo",
   publicWebUrl: (e("PUBLIC_WEB_URL") ?? (e("VERCEL_PROJECT_PRODUCTION_URL") ? `https://${e("VERCEL_PROJECT_PRODUCTION_URL")}` : "http://localhost:3000")).replace(/\/$/, ""),
   cronSecret: e("CRON_SECRET"),
-  relaySecret: e("WHATSAPP_RELAY_SECRET"),
 
   firebase: {
     projectId: e("FIREBASE_PROJECT_ID") ?? e("NEXT_PUBLIC_FIREBASE_PROJECT_ID"),
@@ -44,6 +43,5 @@ export const configured = {
   instagram: () => !!(env.instagram.userId && env.instagram.accessToken),
   brevo: () => !!(env.brevo.apiKey && env.brevo.senderEmail),
   textbee: () => !!(env.textbee.apiKey && env.textbee.deviceId),
-  whatsappRelay: () => !!env.relaySecret,
   cron: () => !!env.cronSecret,
 };

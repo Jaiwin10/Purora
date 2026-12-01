@@ -273,7 +273,7 @@ export async function publishInstagram(campaignId: string, kind: "feed" | "story
   if (existing) return { status: "PUBLISHED", mediaId: existing.mediaId, alreadyPublished: true };
 
   if (!(await instagramConnected())) {
-    await ref.update({ status: "NOT_CONFIGURED", error: "Instagram isn't connected yet. Connect it in PURORA (Integrations, or Studio in the app).", lockUntil: FieldValue.delete() });
+    await ref.update({ status: "NOT_CONFIGURED", error: "Instagram isn't connected yet. Connect it in Studio (or Publishing on the website), or share it by hand from the app.", lockUntil: FieldValue.delete() });
     await cRef.update({ [`publish.${platform}`]: "NOT_CONFIGURED" });
     return { status: "NOT_CONFIGURED" };
   }
@@ -308,23 +308,53 @@ export async function publishInstagram(campaignId: string, kind: "feed" | "story
   }
 }
 
-/** Queues the campaign's 9:16 creative for the WhatsApp relay (WAHA). Published only when WAHA confirms. */
-export async function queueWhatsAppStatus(campaignId: string) {
+/**
+ * Prepares the campaign's 9:16 creative as today's WhatsApp Status. WhatsApp has no official API for Status,
+ * so the admin posts it from the PURORA Android app in one tap (Studio → WhatsApp Status opens WhatsApp on
+ * "My status" with the image and caption) and confirms. It is recorded as SHARED (admin-confirmed), never as
+ * an automatic publish.
+ */
+export async function prepareWhatsAppStatus(campaignId: string) {
   const c = (await db().collection("campaigns").doc(campaignId).get()).data();
   if (!c) throw new ApiError(404, "NOT_FOUND", "Campaign not found.");
   const ref = db().collection("socialPosts").doc(postId(campaignId, "whatsapp_status"));
-  await db().runTransaction(async (tx) => {
+  const caption = `${c.copy.headline}\n${c.copy.subline}`.slice(0, 650);
+  const status = await db().runTransaction(async (tx) => {
     const d = (await tx.get(ref)).data();
-    if (d && ["QUEUED", "CLAIMED", "PUBLISHED"].includes(d.status)) return;
-    // A fresh queue (or a re-queue after FAILED/EXPIRED) gets a full set of attempts.
+    if (d?.status === "SHARED") return "SHARED";
     tx.set(ref, {
       id: ref.id, platform: "whatsapp_status", campaignId, productId: c.productId, productName: c.productName,
-      caption: `${c.copy.headline}\n${c.copy.subline}`.slice(0, 650), hashtags: [], assetUrl: c.creative.statusUrl,
-      status: "QUEUED", attempts: 0, error: FieldValue.delete(), businessId: env.businessId,
-      queuedAt: FieldValue.serverTimestamp(), createdAt: d?.createdAt ?? FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+      caption, hashtags: [], assetUrl: c.creative.statusUrl, status: "READY", error: FieldValue.delete(), businessId: env.businessId,
+      readyAt: FieldValue.serverTimestamp(), createdAt: d?.createdAt ?? FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
     }, { merge: true });
+    return "READY";
   });
-  return { status: "QUEUED" };
+  return { status, postId: ref.id, assetUrl: c.creative.statusUrl as string, caption };
+}
+
+/** An admin confirms they posted a creative from the app: WhatsApp Status, or Instagram shared by hand. */
+export async function markShared(campaignId: string, platform: Platform, actorUid: string) {
+  const c = (await db().collection("campaigns").doc(campaignId).get()).data();
+  if (!c) throw new ApiError(404, "NOT_FOUND", "Campaign not found.");
+  const ref = db().collection("socialPosts").doc(postId(campaignId, platform));
+  const feed = platform === "instagram";
+  const status = await db().runTransaction(async (tx) => {
+    const d = (await tx.get(ref)).data();
+    if (d?.status === "PUBLISHED") return "PUBLISHED"; // already published through the Instagram API
+    tx.set(ref, {
+      id: ref.id, platform, campaignId, productId: c.productId, productName: c.productName,
+      caption: d?.caption ?? (feed ? fullCaption(c.copy) : platform === "whatsapp_status" ? `${c.copy.headline}\n${c.copy.subline}` : c.copy.headline),
+      hashtags: d?.hashtags ?? (feed ? c.copy.hashtags : []), assetUrl: feed ? c.creative.feedUrl : c.creative.statusUrl, businessId: env.businessId,
+      status: "SHARED", method: "android-share", sharedBy: actorUid, sharedAt: FieldValue.serverTimestamp(), error: FieldValue.delete(), lockUntil: FieldValue.delete(),
+      createdAt: d?.createdAt ?? FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    return "SHARED";
+  });
+  if (status === "SHARED") {
+    await db().collection("campaigns").doc(campaignId).update({ [`publish.${platform}`]: "SHARED", updatedAt: FieldValue.serverTimestamp() });
+    if (platform === "whatsapp_status") await recordIntegration("whatsapp", true, "Status shared from the PURORA Android app (confirmed by an admin)");
+  }
+  return { status };
 }
 
 /** Deterministic daily pick: in stock, marketable, not promoted in 14 days; featured first, then least recently promoted. */
@@ -396,7 +426,10 @@ export async function runDailyCampaign(trigger: "cron" | "manual", actorUid = "s
     }
     const ig = await publishInstagram(campaignId);
     const story = await publishInstagram(campaignId, "story").catch((e) => ({ status: "FAILED", error: (e as Error).message }));
-    const wa = await queueWhatsAppStatus(campaignId);
+    const wa = await prepareWhatsAppStatus(campaignId);
+    if (wa.status === "READY") {
+      await db().runTransaction(async (tx) => enqueue(tx, { event: "WHATSAPP_STATUS_READY", entityId: wa.postId, to: "admins", title: "Today's WhatsApp Status is ready", body: "Open PURORA → Studio and tap WhatsApp Status — it opens WhatsApp ready to post.", channels: ["push"] }));
+    }
     const done = ig.status === "PUBLISHED" || ig.status === "NOT_CONFIGURED";
     await lockRef.update({ status: done ? "DONE" : "FAILED", instagram: ig.status, instagramStory: story.status, whatsapp: wa.status, finishedAt: FieldValue.serverTimestamp(), leaseUntil: FieldValue.delete(), error: "error" in ig ? ig.error : FieldValue.delete() });
     await recordIntegration("scheduler", true, `Daily campaign ${day}: Instagram ${ig.status}, story ${story.status}, WhatsApp ${wa.status}`);

@@ -2,7 +2,7 @@
 
 Everything that needs **your** accounts, in the order that unblocks the most. Each step ends with the exact values to paste and where. Nothing here asks you to edit code.
 
-Values marked **SECRET** go only into Vercel / EAS / the WAHA `.env` — never into chat, Git or screenshots.
+Values marked **SECRET** go only into Vercel / EAS — never into chat, Git or screenshots.
 
 | # | Service | Time | Unlocks |
 |---|---|---|---|
@@ -15,7 +15,7 @@ Values marked **SECRET** go only into Vercel / EAS / the WAHA `.env` — never i
 | 7 | [Instagram](#instagram) | 15 min | Daily automated post |
 | 8 | [Brevo](#email-brevo) | 5 min | Transactional email |
 | 9 | [TextBee](#sms-textbee) | 10 min | SMS via a spare Android phone |
-| 10 | [WhatsApp (WAHA)](#whatsapp-waha) | 15 min | Daily WhatsApp Status from the secondary number |
+| 10 | [WhatsApp Status](#whatsapp-status) | 0 min | Nothing to set up — posted from the Android app in one tap |
 
 ---
 
@@ -61,9 +61,8 @@ Values marked **SECRET** go only into Vercel / EAS / the WAHA `.env` — never i
 
 1. <https://vercel.com/new> → **Import** the GitHub repository.
 2. **Root Directory: `apps/command`** (Framework preset Next.js; install/build commands come from `apps/command/vercel.json`).
-3. **Environment Variables**: paste every variable from `apps/command/.env.example` that you have values for. Generate the two random secrets with `openssl rand -hex 24`:
+3. **Environment Variables**: paste every variable from `apps/command/.env.example` that you have values for. Generate the random secret with `openssl rand -hex 24`:
    - `CRON_SECRET` — Vercel Cron sends it automatically to `/api/jobs/daily` (runs daily at 10:00 IST).
-   - `WHATSAPP_RELAY_SECRET` — also goes into the WAHA `.env`.
 4. **Deploy.** Then open `https://<your-app>.vercel.app/login` and sign in as `admin@purora.demo`.
 5. Check **Command → Integrations** and press **Test connection** on each configured service.
 
@@ -141,9 +140,9 @@ The app can stay in **Development** mode: development apps can publish to accoun
 3. **Dashboard → API key → Generate** → `TEXTBEE_API_KEY` (**SECRET**); copy the device ID → `TEXTBEE_DEVICE_ID`.
 4. Messages are sent from that phone's number and use its SMS plan. If SMS isn't configured, PURORA records the SMS channel as skipped and Integrations shows "Implemented but not configured".
 
-## WhatsApp (WAHA)
+## WhatsApp Status
 
-See [WHATSAPP.md](WHATSAPP.md) — Oracle Cloud Always Free VM in one upload, linking with a pairing code from the app, risks and troubleshooting.
+No account, server or key is needed. The daily automation prepares the Status image and notifies admins; an admin posts it from the Android app (**Studio → WhatsApp Status** → Send). See [WHATSAPP.md](WHATSAPP.md).
 
 ## Local development (no accounts needed)
 

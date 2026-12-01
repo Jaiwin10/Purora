@@ -8,7 +8,6 @@
  *   pnpm --filter @purora/scripts e2e
  */
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { initAdmin, services } from "./admin";
 
 const API = process.env.API_URL ?? "http://localhost:3000";
@@ -121,30 +120,25 @@ check("Care Passport updated with service dates", passport.serviceCount === 1 &&
 
 console.log("Automation endpoints");
 check("cron endpoint rejects missing secret", (await call("GET", "/api/jobs/daily", null)).status === 401);
-check("relay endpoint rejects wrong secret", (await call("GET", "/api/v1/relay/whatsapp/next", "nope")).status === 401);
 const metrics = await call("GET", "/api/v1/admin/metrics?days=30", admin);
 check("metrics endpoint computes revenue from orders", metrics.status === 200 && metrics.json.data.orders > 0, metrics.json?.error);
 const integ = await call("GET", "/api/v1/admin/integrations", admin);
 check("integration status reports unconfigured services honestly", integ.status === 200 && integ.json.data.find((i: any) => i.name === "instagram").state === "NOT_CONFIGURED");
 
-console.log("WhatsApp pairing + Instagram connect");
-const relaySecret = process.env.WHATSAPP_RELAY_SECRET ?? readFileSync(new URL("../../apps/command/.env.emulators", import.meta.url), "utf8").match(/^WHATSAPP_RELAY_SECRET=(.*)$/m)?.[1] ?? "";
-const beat = (sessionStatus: string, me: unknown = null) => call("POST", "/api/v1/relay/whatsapp/heartbeat", relaySecret, { session: "default", sessionStatus, me, engine: "GOWS" });
-await db.collection("secrets").doc("whatsapp-link").delete();
-const idle = await beat("SCAN_QR_CODE");
-check("relay heartbeat returns no work and a slow poll when idle", idle.status === 200 && idle.json.data.pairing === null && idle.json.data.pollSeconds === 20, idle.json);
-check("customer cannot request a WhatsApp pairing code", (await call("POST", "/api/v1/admin/whatsapp", customer, { action: "pair", phoneNumber: "9876543210" })).status === 403);
-const pairReq = await call("POST", "/api/v1/admin/whatsapp", admin, { action: "pair", phoneNumber: "98765 43210" });
-check("admin requests a pairing code (10 digits → +91)", pairReq.status === 200 && pairReq.json.data.phoneMasked === "••••3210", pairReq.json);
-const hb1 = await beat("SCAN_QR_CODE");
-check("relay receives the pairing request once, with fast polling", hb1.json.data.pairing?.phoneNumber === "919876543210" && hb1.json.data.pollSeconds === 5, hb1.json);
-check("pairing request is not handed out twice", (await beat("SCAN_QR_CODE")).json.data.pairing === null);
-const rep = await call("POST", "/api/v1/relay/whatsapp/pairing", relaySecret, { requestId: hb1.json.data.pairing?.requestId, code: "ABCD-EFGH" });
-const afterCode = (await db.collection("integrationStatus").doc("whatsapp").get()).data()!;
-check("pairing code reaches the admin-readable status", rep.status === 200 && afterCode.pairing?.state === "CODE_READY" && afterCode.pairing?.code === "ABCD-EFGH", afterCode.pairing);
-await beat("WORKING", { id: "919876543210@c.us", pushName: "PURORA" });
-const linked = (await db.collection("integrationStatus").doc("whatsapp").get()).data()!;
-check("linked session clears the code and masks the number", linked.pairing?.state === "LINKED" && linked.pairing?.code === null && linked.connectedNumberMasked === "••••3210", linked);
+console.log("WhatsApp one-tap Status + Instagram connect");
+const camp = await call("POST", "/api/v1/growth/run-daily", admin);
+const campaignId = camp.json?.data?.campaignId ?? (await db.collection("campaigns").orderBy("createdAt", "desc").limit(1).get()).docs[0]?.id;
+check("daily automation prepares a campaign", camp.status === 200 && !!campaignId, camp.json);
+const waPost = (await db.collection("socialPosts").doc(`${campaignId}_whatsapp_status`).get()).data();
+check("WhatsApp Status is prepared for one-tap sharing (no server)", waPost?.status === "READY" && !!waPost?.assetUrl, waPost);
+check("customer cannot mark a post as shared", (await call("POST", `/api/v1/growth/campaigns/${campaignId}/shared`, customer, { platform: "whatsapp_status" })).status === 403);
+const shared = await call("POST", `/api/v1/growth/campaigns/${campaignId}/shared`, admin, { platform: "whatsapp_status" });
+const waAfter = (await db.collection("socialPosts").doc(`${campaignId}_whatsapp_status`).get()).data();
+check("admin confirmation records the Status as SHARED (not auto-published)", shared.status === 200 && waAfter?.status === "SHARED" && waAfter?.method === "android-share", shared.json);
+const again = await call("POST", `/api/v1/growth/campaigns/${campaignId}/publish`, admin, { platform: "whatsapp_status" });
+check("preparing again never downgrades a shared Status", again.status === 200 && again.json.data.status === "SHARED", again.json);
+const integ2 = await call("GET", "/api/v1/admin/integrations", admin);
+check("WhatsApp shows as available without credentials", integ2.json.data.find((i: any) => i.name === "whatsapp").state === "VERIFIED", integ2.json.data.find((i: any) => i.name === "whatsapp"));
 check("Instagram connect rejects an invalid token", (await call("POST", "/api/v1/admin/instagram", admin, { accessToken: "IGAA" + "x".repeat(60) })).status === 422);
 const igState = await call("GET", "/api/v1/admin/instagram", admin);
 check("Instagram connection state never exposes a token", igState.status === 200 && igState.json.data.connected === false && !("accessToken" in igState.json.data), igState.json);

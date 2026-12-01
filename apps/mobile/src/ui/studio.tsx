@@ -1,29 +1,33 @@
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import { Image } from "expo-image";
-import * as Clipboard from "expo-clipboard";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { collection, doc, limit, orderBy, query, where } from "firebase/firestore";
-import { Camera, Copy, MessageCircle, Sparkles } from "lucide-react-native";
+import { Camera, MessageCircle, Sparkles } from "lucide-react-native";
 import { db } from "@/lib/firebase";
 import { config } from "@/lib/config";
 import { api } from "@/lib/api";
+import { shareToInstagram, shareToWhatsAppStatus, type WhatsAppApp } from "@/lib/share";
 import { useLive, useLiveDoc } from "@/lib/hooks";
 import { useTheme } from "@/providers/theme";
 import { Screen } from "@/ui/screen";
-import { Badge, Button, Card, Input, Row, Skeleton, Text } from "@/ui/primitives";
+import { Badge, Button, Card, Chip, Input, Row, Skeleton, Text } from "@/ui/primitives";
 import { palette } from "@/ui/tokens";
 
 /**
- * Admin "Studio": the Android control room for marketing automation.
- * Connect Instagram (token verified and stored server-side), link the WhatsApp Status number with a
- * pairing code (served by the WAHA relay), preview today's creatives and publish them on demand.
- * All state is live from Firestore (admin-readable docs); every action goes through the API.
+ * Admin "Studio": the Android control room for marketing.
+ * Instagram posts and Stories publish automatically once a token is connected (verified and stored server-side);
+ * without one, the buttons open Instagram with the image and copy the caption. WhatsApp has no Status API, so
+ * "WhatsApp Status" opens WhatsApp on "My status" with today's image and caption — one tap to send — and the
+ * admin confirms. Live state comes from Firestore (admin-readable docs); every write goes through the API.
  */
 const PLATFORMS = ["instagram", "instagram_story", "whatsapp_status"] as const;
 const LABEL: Record<string, string> = { instagram: "Instagram post", instagram_story: "Instagram story", whatsapp_status: "WhatsApp Status" };
 const SHORT: Record<string, string> = { instagram: "Post", instagram_story: "Story", whatsapp_status: "Status" };
 type Tone = "good" | "warn" | "bad" | "info" | "neutral";
-const toneOf = (s?: string): Tone => (s === "PUBLISHED" ? "good" : s === "FAILED" || s === "EXPIRED" ? "bad" : s === "NOT_CONFIGURED" ? "warn" : s ? "info" : "neutral");
+const toneOf = (s?: string): Tone => (s === "PUBLISHED" || s === "SHARED" ? "good" : s === "FAILED" ? "bad" : s === "NOT_CONFIGURED" ? "warn" : s ? "info" : "neutral");
+const WA_APP_KEY = "purora.studio.whatsappApp";
+type Pending = { campaignId: string; platform: (typeof PLATFORMS)[number] } | null;
 const nice = (s?: string) => (s ? s.toLowerCase().replaceAll("_", " ") : "not sent");
 const ms = (t: any): number => t?.toMillis?.() ?? 0;
 
@@ -47,15 +51,6 @@ function useActions() {
 }
 type Actions = ReturnType<typeof useActions>;
 
-function useNow(every = 15_000) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), every);
-    return () => clearInterval(t);
-  }, [every]);
-  return now;
-}
-
 function Head({ icon, title, badge }: { icon: React.ReactNode; title: string; badge?: React.ReactNode }) {
   return (
     <Row style={{ justifyContent: "space-between" }}>
@@ -78,7 +73,7 @@ function InstagramCard({ st, a }: { st: any; a: Actions }) {
         </>
       ) : (
         <>
-          <Text variant="caption" tone="muted">Paste an access token from Meta for Developers → your app → Instagram → API setup → Generate token. PURORA checks it with Instagram and keeps it on the server only.</Text>
+          <Text variant="caption" tone="muted">Connect once for automatic daily posts and Stories: paste an access token from Meta for Developers → your app → Instagram → API setup → Generate token. PURORA checks it with Instagram and keeps it on the server only. Until then, the post buttons open Instagram with the image and copy the caption for you.</Text>
           <Input label="Instagram access token" value={token} onChangeText={setToken} secure autoCapitalize="none" autoCorrect={false} placeholder="IGAA…" />
           <Button title="Connect Instagram" variant="signal" disabled={token.trim().length < 40} loading={a.busy === "ig-on"}
             onPress={() => a.run("ig-on", () => api("/api/v1/admin/instagram", { method: "POST", body: { accessToken: token.trim() } }), (r) => { setToken(""); return `Connected as @${r.username}.`; })} />
@@ -88,64 +83,42 @@ function InstagramCard({ st, a }: { st: any; a: Actions }) {
   );
 }
 
-function WhatsAppCard({ st, a, now }: { st: any; a: Actions; now: number }) {
-  const { theme } = useTheme();
-  const [phone, setPhone] = useState("");
-  const online = !!st?.lastHeartbeatAt && now - ms(st.lastHeartbeatAt) < 5 * 60_000;
-  const working = st?.sessionStatus === "WORKING";
-  const p = st?.pairing;
-  const fresh = !!p && (!p.requestedAt || now - ms(p.requestedAt) < 10 * 60_000);
-  const waiting = fresh && ["REQUESTED", "WAITING_FOR_CODE"].includes(p.state);
-  const code = fresh && p.state === "CODE_READY" && !working ? (p.code as string) : null;
-  const badge = !st?.lastHeartbeatAt ? <Badge label="Server not set up" tone="warn" /> : !online ? <Badge label="Server offline" tone="bad" /> : working ? <Badge label={`Linked ${st.connectedNumberMasked ?? ""}`} tone="good" /> : <Badge label="No number linked" tone="warn" />;
+function WhatsAppCard({ app, setApp, last }: { app: WhatsAppApp; setApp: (a: WhatsAppApp) => void; last?: any }) {
   return (
     <Card style={{ gap: 12 }}>
-      <Head icon={<MessageCircle size={20} color={palette.lime} />} title="WhatsApp Status" badge={badge} />
-      {!online && (
-        <Text variant="caption" tone="muted">{st?.lastHeartbeatAt ? "The WhatsApp server hasn't reported in for a few minutes. It reconnects on its own after a restart." : "Waiting for the WhatsApp server (Oracle Cloud) to report in. It checks in automatically once it's running."}</Text>
-      )}
-      {online && working && (
-        <>
-          <Text variant="caption" tone="muted">{st.pushName ? `${st.pushName} · ` : ""}Today's Status is posted automatically after the daily campaign. Engine {st.engine ?? "WAHA"}{st.wahaVersion ? ` ${st.wahaVersion}` : ""}.</Text>
-          <Button small variant="ghost" title="Unlink this number" loading={a.busy === "wa-off"} onPress={() => a.run("wa-off", () => api("/api/v1/admin/whatsapp", { method: "POST", body: { action: "unlink" } }), () => "Unlinking… the server logs the number out within a minute.")} />
-        </>
-      )}
-      {online && !working && (
-        <>
-          {code ? (
-            <View style={{ alignItems: "center", gap: 8, paddingVertical: 16, borderRadius: 18, backgroundColor: theme.surfaceAlt, borderWidth: 1, borderColor: theme.line }}>
-              <Text variant="label" tone="dim">Pairing code for {p.phoneMasked}</Text>
-              <Text variant="display" selectable style={{ letterSpacing: 3 }}>{code}</Text>
-              <Button small variant="secondary" title="Copy code" icon={<Copy size={16} color={theme.text} />} onPress={() => Clipboard.setStringAsync(code.replace(/-/g, ""))} />
-            </View>
-          ) : null}
-          {code ? (
-            <Text variant="caption">On the secondary phone open WhatsApp → Settings → Linked devices → Link a device → “Link with phone number instead”, then type this code. It expires in about 2 minutes — ask for a new one if it does.</Text>
-          ) : (
-            <Text variant="caption" tone="muted">Link the spare WhatsApp number that will post the daily Status. You'll get an 8-character code to type into WhatsApp on that phone.</Text>
-          )}
-          {fresh && p.state === "FAILED" && p.error ? <Text variant="caption" tone="bad">{p.error}</Text> : null}
-          <Input label="Secondary WhatsApp number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="91 98765 43210" hint="Include the country code. A 10-digit number is treated as Indian (+91)." />
-          <Button title={waiting ? "Getting a code from WhatsApp…" : code ? "Get a new code" : "Get pairing code"} variant="signal" disabled={phone.replace(/\D/g, "").length < 10 || waiting} loading={a.busy === "wa-pair" || waiting}
-            onPress={() => a.run("wa-pair", () => api("/api/v1/admin/whatsapp", { method: "POST", body: { action: "pair", phoneNumber: phone } }), () => "Request sent. The code appears here in a few seconds.")} />
-        </>
-      )}
+      <Head icon={<MessageCircle size={20} color={palette.lime} />} title="WhatsApp Status" badge={<Badge label={last?.status === "SHARED" ? "Shared" : last ? "Ready to share" : "Nothing ready"} tone={last?.status === "SHARED" ? "good" : last ? "info" : "neutral"} />} />
+      <Text variant="caption" tone="muted">WhatsApp has no official way to post Status automatically, so PURORA prepares it for you: each day you get a notification, tap “WhatsApp Status” above, and WhatsApp opens on My status with today's image and caption — just press Send. No server, no extra setup.</Text>
+      <Text variant="label" tone="dim">Post with</Text>
+      <Row gap={8}>
+        <Chip label="WhatsApp" active={app === "whatsapp"} onPress={() => setApp("whatsapp")} />
+        <Chip label="WhatsApp Business" active={app === "business"} onPress={() => setApp("business")} />
+      </Row>
+      <Text variant="caption" tone="dim">Pick the app that has the number you want the Status on. If WhatsApp shows a contact list instead, choose “My status” at the top.</Text>
     </Card>
   );
 }
 
-function TodayCard({ c, posts, a }: { c: any; posts: any[]; a: Actions }) {
+function TodayCard({ c, posts, a, igConnected, waApp, onShared }: { c: any; posts: any[]; a: Actions; igConnected: boolean; waApp: WhatsAppApp; onShared: (p: Pending) => void }) {
   if (!c) {
     return (
       <Card style={{ gap: 12 }}>
         <Head icon={<Sparkles size={20} color={palette.lavender} />} title="Today's post" />
-        <Text variant="caption" tone="muted">No campaign yet. The daily automation picks a product, writes the copy with AI, renders the post and Story, and publishes them.</Text>
-        <Button title="Run today's automation" variant="signal" loading={a.busy === "daily"} onPress={() => a.run("daily", () => api("/api/v1/growth/run-daily", { method: "POST" }), (r) => (r.skipped ? "Today's campaign already ran." : `Created today's campaign for ${r.selection?.productName ?? "a product"}.`))} />
+        <Text variant="caption" tone="muted">No campaign yet. The daily automation picks a product, writes the copy with AI and renders the post and Story images.</Text>
+        <Button title="Run today's automation" variant="signal" loading={a.busy === "daily"} onPress={() => a.run("daily", () => api("/api/v1/growth/run-daily", { method: "POST" }), (r) => (r.skipped ? "Today's campaign already ran." : "Today's campaign is ready."))} />
       </Card>
     );
   }
   const status = (k: string) => posts.find((p) => p.campaignId === c.id && p.platform === k)?.status as string | undefined;
-  const publish = (k: (typeof PLATFORMS)[number]) => a.run(k, () => api(`/api/v1/growth/campaigns/${c.id}/publish`, { method: "POST", body: { platform: k } }), (r) => `${LABEL[k]}: ${nice(r.status)}${r.error ? ` — ${r.error}` : ""}`);
+  const caption = `${c.copy?.caption ?? ""}${c.copy?.hashtags?.length ? `\n\n${c.copy.hashtags.join(" ")}` : ""}`.trim();
+  const statusCaption = `${c.copy?.headline ?? ""}\n${c.copy?.subline ?? ""}`.trim();
+  const viaApi = (k: "instagram" | "instagram_story") => a.run(k, () => api(`/api/v1/growth/campaigns/${c.id}/publish`, { method: "POST", body: { platform: k } }), (r) => `${LABEL[k]}: ${nice(r.status)}${r.error ? ` — ${r.error}` : ""}`);
+  const byHand = (k: (typeof PLATFORMS)[number]) =>
+    a.run(k, async () => {
+      if (k === "whatsapp_status") await shareToWhatsAppStatus(c.creative.statusUrl, statusCaption, waApp);
+      else await shareToInstagram(k === "instagram" ? c.creative.feedUrl : c.creative.statusUrl, k === "instagram" ? caption : c.copy?.headline ?? "");
+      onShared({ campaignId: c.id, platform: k });
+    }, () => (k === "whatsapp_status" ? "WhatsApp opened with today's Status — press Send there, then confirm below." : `Instagram opened — choose ${k === "instagram" ? "Feed" : "Story"}${k === "instagram" ? " and paste the caption (it's copied)" : ""}, then confirm below.`));
+  const done = (k: string) => ["PUBLISHED", "SHARED"].includes(status(k) ?? "");
   return (
     <Card style={{ gap: 12 }}>
       <Head icon={<Sparkles size={20} color={palette.lavender} />} title="Latest campaign" badge={<Badge label={nice(c.status)} tone={c.status === "DRAFT" ? "warn" : c.status === "PUBLISHED" ? "good" : "info"} />} />
@@ -159,17 +132,29 @@ function TodayCard({ c, posts, a }: { c: any; posts: any[]; a: Actions }) {
       </View>
       <Row gap={6} style={{ flexWrap: "wrap" }}>{PLATFORMS.map((k) => <Badge key={k} label={`${SHORT[k]} · ${nice(status(k))}`} tone={toneOf(status(k))} />)}</Row>
       {c.status === "DRAFT" ? (
-        <Button title="Approve campaign" variant="signal" loading={a.busy === "approve"} onPress={() => a.run("approve", () => api(`/api/v1/growth/campaigns/${c.id}`, { method: "PATCH", body: { approve: true } }), () => "Approved — ready to publish.")} />
+        <Button title="Approve campaign" variant="signal" loading={a.busy === "approve"} onPress={() => a.run("approve", () => api(`/api/v1/growth/campaigns/${c.id}`, { method: "PATCH", body: { approve: true } }), () => "Approved — ready to post.")} />
       ) : (
         <>
-          <Button title="Post to Instagram" variant="signal" loading={a.busy === "instagram"} disabled={status("instagram") === "PUBLISHED"} onPress={() => publish("instagram")} />
+          <Button title="WhatsApp Status" variant="signal" icon={<MessageCircle size={18} color={palette.ink} />} loading={a.busy === "whatsapp_status"} onPress={() => byHand("whatsapp_status")} />
           <Row gap={8}>
-            <Button style={{ flex: 1 }} small variant="secondary" title="Post story" loading={a.busy === "instagram_story"} disabled={status("instagram_story") === "PUBLISHED"} onPress={() => publish("instagram_story")} />
-            <Button style={{ flex: 1 }} small variant="secondary" title="WhatsApp Status" loading={a.busy === "whatsapp_status"} disabled={["PUBLISHED", "QUEUED", "CLAIMED"].includes(status("whatsapp_status") ?? "")} onPress={() => publish("whatsapp_status")} />
+            <Button style={{ flex: 1 }} small variant="secondary" title={igConnected ? "Post to Instagram" : "Share to Instagram"} loading={a.busy === "instagram"} disabled={done("instagram")} onPress={() => (igConnected ? viaApi("instagram") : byHand("instagram"))} />
+            <Button style={{ flex: 1 }} small variant="secondary" title={igConnected ? "Post story" : "Share story"} loading={a.busy === "instagram_story"} disabled={done("instagram_story")} onPress={() => (igConnected ? viaApi("instagram_story") : byHand("instagram_story"))} />
           </Row>
         </>
       )}
-      <Button small variant="ghost" title="Run today's automation" loading={a.busy === "daily"} onPress={() => a.run("daily", () => api("/api/v1/growth/run-daily", { method: "POST" }), (r) => (r.skipped ? "Today's campaign already ran — it never posts twice a day." : `Today's campaign: Instagram ${nice(r.instagram?.status)}, story ${nice(r.instagramStory?.status)}, WhatsApp ${nice(r.whatsapp?.status)}.`))} />
+      <Button small variant="ghost" title="Run today's automation" loading={a.busy === "daily"} onPress={() => a.run("daily", () => api("/api/v1/growth/run-daily", { method: "POST" }), (r) => (r.skipped ? "Today's campaign already ran — it never runs twice a day." : `Today's campaign: Instagram ${nice(r.instagram?.status)}, story ${nice(r.instagramStory?.status)}, WhatsApp ${nice(r.whatsapp?.status)}.`))} />
+    </Card>
+  );
+}
+
+function Confirm({ p, a, clear }: { p: NonNullable<Pending>; a: Actions; clear: () => void }) {
+  return (
+    <Card style={{ gap: 10, borderColor: palette.lime }}>
+      <Text variant="bodyBold">Did you post it to {LABEL[p.platform]}?</Text>
+      <Row gap={8}>
+        <Button style={{ flex: 1 }} small variant="signal" title="Yes, posted" loading={a.busy === "confirm"} onPress={() => a.run("confirm", async () => { await api(`/api/v1/growth/campaigns/${p.campaignId}/shared`, { method: "POST", body: { platform: p.platform } }); clear(); }, () => `${LABEL[p.platform]} marked as shared.`)} />
+        <Button style={{ flex: 1 }} small variant="ghost" title="Not yet" onPress={clear} />
+      </Row>
     </Card>
   );
 }
@@ -188,7 +173,7 @@ function History({ posts, a }: { posts: any[]; a: Actions }) {
           <Text variant="caption" tone="muted" numberOfLines={1}>{p.productName}</Text>
           {p.error ? <Text variant="caption" tone="bad" numberOfLines={2}>{p.error}</Text> : null}
           {p.permalink ? <Text variant="caption" tone="accent" numberOfLines={1}>{p.permalink}</Text> : null}
-          {["FAILED", "NOT_CONFIGURED", "EXPIRED"].includes(p.status) && (
+          {p.platform !== "whatsapp_status" && ["FAILED", "NOT_CONFIGURED"].includes(p.status) && (
             <Button small variant="ghost" title="Retry" loading={a.busy === `retry-${p.id}`} onPress={() => a.run(`retry-${p.id}`, () => api(`/api/v1/growth/posts/${p.id}/retry`, { method: "POST" }), (r) => `Retry: ${nice(r.status)}${r.error ? ` — ${r.error}` : ""}`)} />
           )}
         </View>
@@ -198,22 +183,28 @@ function History({ posts, a }: { posts: any[]; a: Actions }) {
 }
 
 export function Studio() {
-  const now = useNow();
   const a = useActions();
+  const [pending, setPending] = useState<Pending>(null);
+  const [waApp, setWaApp] = useState<WhatsAppApp>("whatsapp");
+  useEffect(() => {
+    AsyncStorage.getItem(WA_APP_KEY).then((v) => v === "business" && setWaApp("business")).catch(() => undefined);
+  }, []);
+  const chooseApp = (v: WhatsAppApp) => {
+    setWaApp(v);
+    AsyncStorage.setItem(WA_APP_KEY, v).catch(() => undefined);
+  };
   const igRef = useMemo(() => doc(db, "integrationStatus", "instagram"), []);
-  const waRef = useMemo(() => doc(db, "integrationStatus", "whatsapp"), []);
   const ig = useLiveDoc<any>(igRef, []);
-  const wa = useLiveDoc<any>(waRef, []);
   const cq = useMemo(() => query(collection(db, "campaigns"), where("businessId", "==", config.businessId), orderBy("createdAt", "desc"), limit(1)), []);
   const pq = useMemo(() => query(collection(db, "socialPosts"), where("businessId", "==", config.businessId), orderBy("createdAt", "desc"), limit(15)), []);
   const campaigns = useLive<any>(cq, []);
   const posts = useLive<any>(pq, []);
-  const loading = ig.loading || wa.loading || campaigns.loading;
+  const loading = ig.loading || campaigns.loading;
   return (
     <Screen ambient="intro" bottomInset={90}>
       <View style={{ marginBottom: 18, gap: 4 }}>
         <Row gap={10}><Sparkles size={24} color={palette.lavender} /><Text variant="title">Studio</Text></Row>
-        <Text variant="body" tone="muted">Instagram and WhatsApp on autopilot — or post right now.</Text>
+        <Text variant="body" tone="muted">Today's Instagram post, Story and WhatsApp Status — ready in one tap.</Text>
       </View>
       {a.note && (
         <Card style={{ marginBottom: 12, borderColor: a.note.ok ? palette.aqua : palette.apricot }}>
@@ -224,9 +215,10 @@ export function Studio() {
         <View style={{ gap: 12 }}><Skeleton h={160} r={20} /><Skeleton h={140} r={20} /><Skeleton h={300} r={20} /></View>
       ) : (
         <View style={{ gap: 12 }}>
-          <TodayCard c={campaigns.data[0] ?? null} posts={posts.data} a={a} />
+          {pending && <Confirm p={pending} a={a} clear={() => setPending(null)} />}
+          <TodayCard c={campaigns.data[0] ?? null} posts={posts.data} a={a} igConnected={!!ig.data?.account} waApp={waApp} onShared={setPending} />
           <InstagramCard st={ig.data} a={a} />
-          <WhatsAppCard st={wa.data} a={a} now={now} />
+          <WhatsAppCard app={waApp} setApp={chooseApp} last={posts.data.find((p) => p.platform === "whatsapp_status" && p.campaignId === campaigns.data[0]?.id)} />
           <History posts={posts.data} a={a} />
         </View>
       )}

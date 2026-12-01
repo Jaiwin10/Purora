@@ -12,7 +12,6 @@ packages/domain  Shared TypeScript business rules: pricing, order/service/dealer
                  maintenance + warranty maths, referral rules, marketing-claim guardrail, zod API contracts,
                  the 58-product catalogue. Unit-tested; used by the API, Command and the app.
 firebase/     firestore.rules, firestore.indexes.json, rules tests (emulator)
-infra/waha    Docker Compose: WAHA + the PURORA relay (WhatsApp Status)
 scripts/      seed, product-image generation, Cloudinary upload, end-to-end API tests
 ```
 
@@ -50,7 +49,7 @@ Business transactions write `outbox/{event__entity__recipient}` and `notificatio
 4. Gemini image paints **only the background**. The catalogue product photo is composited unaltered, and all text, including the price, is rendered by PURORA (`sharp` + `opentype.js`), never by the image model. The official logo tile is placed as-is.
 5. Uploads to Cloudinary (or serves from Firestore if Cloudinary isn't configured).
 6. Instagram: create container → poll until `FINISHED` → `media_publish`. Container and media ids are stored first, so retries resume and never create a second post.
-7. Queues the 9:16 version for the WhatsApp relay.
+7. Prepares the 9:16 version as today's WhatsApp Status (READY) and notifies admins; the Android app posts it in one tap (Studio → WhatsApp Status) and the admin confirms (SHARED). See [WHATSAPP.md](WHATSAPP.md).
 
 ### Why not n8n
 
@@ -71,7 +70,7 @@ All documents carry `businessId` (tenant). Rules compare it with the caller's `b
 | `serviceRequests/{id}` | ticket, type, description, date, window, address, photoUrl, status, technicianId, notes[], partsUsed[], history[] | API |
 | `referrals/{refereeUid}`, `referralLedger/{id}`, `referralCodes/{code}` | attribution, status, reward; credit ledger; code → uid | API |
 | `campaigns/{id}` (+ `assets/*`) | product, copy, copySource, guardrail, creative{feedUrl, statusUrl, backgroundSource}, versions[], status | API |
-| `socialPosts/{campaignId_platform}` | platform, status, containerId, mediaId, permalink, attempts, wahaHttpStatus, error | API, relay via API |
+| `socialPosts/{campaignId_platform}` | platform (instagram, instagram_story, whatsapp_status), status, containerId, mediaId, permalink, attempts, method, sharedBy, error | API |
 | `outbox/{key}`, `notifications/{key}` | multi-channel delivery state; in-app inbox | API (user may mark read) |
 | `jobs/{name-date}`, `integrationStatus/{name}`, `auditLogs/{id}`, `settings/{referral,store}`, `secrets/*`, `idempotency/*` | operational | API |
 

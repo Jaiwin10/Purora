@@ -61,7 +61,7 @@ export function route<P = Record<string, string>>(
   };
 }
 
-/** Public or secret-protected handlers (webhooks, cron, relay) share the same error envelope. */
+/** Public or secret-protected handlers (webhooks, cron) share the same error envelope. */
 export function rawRoute<P = Record<string, string>>(handler: (args: { req: NextRequest; params: P }) => Promise<Response>) {
   return async (req: NextRequest, ctx: Ctx<P>) => {
     try {

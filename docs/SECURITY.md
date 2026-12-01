@@ -13,8 +13,8 @@
 | Idempotency | Checkout keys, outbox ids, daily-campaign locks, Instagram container/media ids, WhatsApp job claims with leases. |
 | Rate limiting | Per-user, per-route fixed window on every API route (per instance). |
 | Input validation | zod schemas for every body; GSTIN, PIN, phone, dates validated; uploads re-encoded by `sharp` (strips metadata, caps size). |
-| Secrets | Only in Vercel/EAS env vars and the WAHA `.env`, never in Git (`.gitignore` covers `.env*`, service-account JSON, `google-services.json`). Instagram's refreshed token lives in `secrets/*`, which rules deny to all clients. |
-| WAHA | Bound to `127.0.0.1`; API-key protected; only the relay talks to it; the relay authenticates to PURORA with a shared secret. |
+| Secrets | Only in Vercel/EAS env vars, never in Git (`.gitignore` covers `.env*`, service-account JSON, `google-services.json`). Instagram's refreshed token lives in `secrets/*`, which rules deny to all clients. |
+| WhatsApp Status | No server or gateway: the admin's phone hands the image to WhatsApp (Android intent with a temporary read grant). Only admins can record a Status as shared, and each confirmation is audited. |
 | AI output | Marketing copy passes a deterministic claim guardrail; image models never render products, prices, text or the logo. |
 | Audit | Admin actions on orders, dealers, inventory, products, service and settings write `auditLogs`. |
 | Headers / CORS | `X-Frame-Options: DENY`, `nosniff`, strict referrer, permissions policy. API CORS is opt-in per origin (`CORS_ORIGINS`) and bearer-only. |

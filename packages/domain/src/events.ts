@@ -19,8 +19,7 @@ export const EVENT_TYPES = [
   "REFERRAL_QUALIFIED",
   "CAMPAIGN_PUBLISHED",
   "CAMPAIGN_FAILED",
-  "WHATSAPP_STATUS_PUBLISHED",
-  "WHATSAPP_STATUS_FAILED",
+  "WHATSAPP_STATUS_READY",
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 
@@ -48,8 +47,7 @@ export const EVENT_CHANNELS: Record<EventType, Channel[]> = {
   REFERRAL_QUALIFIED: ["push"],
   CAMPAIGN_PUBLISHED: ["push"],
   CAMPAIGN_FAILED: ["push"],
-  WHATSAPP_STATUS_PUBLISHED: ["push"],
-  WHATSAPP_STATUS_FAILED: ["push"],
+  WHATSAPP_STATUS_READY: ["push"],
 };
 
 export interface OutboxMessage {

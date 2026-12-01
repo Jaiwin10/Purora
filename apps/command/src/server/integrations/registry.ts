@@ -30,7 +30,7 @@ const DEFS: { name: IntegrationName; label: string; purpose: string; isConfigure
   { name: "gemini-image", label: "Image AI (backgrounds)", purpose: "AI backgrounds for campaign creatives — Gemini or Cloudflare Workers AI (IMAGE_PROVIDER)", isConfigured: configured.imageAi, setup: "docs/SETUP.md#gemini", testable: false },
   { name: "cloudinary", label: "Cloudinary", purpose: "Public hosting for creatives and product media", isConfigured: configured.cloudinary, setup: "docs/SETUP.md#cloudinary", testable: true },
   { name: "instagram", label: "Instagram publishing", purpose: "Daily product post and Story — connect from PURORA or set env vars", isConfigured: instagramConnected, setup: "docs/SETUP.md#instagram", testable: true },
-  { name: "whatsapp", label: "WhatsApp Status (WAHA)", purpose: "Daily Status on the secondary number via the local relay", isConfigured: configured.whatsappRelay, setup: "docs/SETUP.md#whatsapp-waha", testable: false },
+  { name: "whatsapp", label: "WhatsApp Status (one-tap share)", purpose: "Daily Status image prepared by PURORA; posted from the Android app in one tap (no server)", isConfigured: () => true, setup: "docs/WHATSAPP.md", testable: false },
   { name: "email", label: "Email (Brevo)", purpose: "Transactional email", isConfigured: configured.brevo, setup: "docs/SETUP.md#email-brevo", testable: false },
   { name: "sms", label: "SMS (TextBee)", purpose: "Order and service SMS through an Android gateway phone", isConfigured: configured.textbee, setup: "docs/SETUP.md#sms-textbee", testable: false },
   { name: "scheduler", label: "Daily scheduler (Vercel Cron)", purpose: "Runs the daily campaign, reminders and clean-up", isConfigured: configured.cron, setup: "docs/SETUP.md#vercel", testable: false },

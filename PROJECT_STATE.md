@@ -8,7 +8,7 @@ _Last updated: 2026-12-01. Califnco deadline: 2026-12-02 23:59 IST._
 |---|---|
 | Domain unit tests (pricing, state machines, maintenance, referrals, claim guardrail, catalogue) | 22/22 pass |
 | Firestore security-rules tests (emulator) | 12/12 pass |
-| End-to-end API tests against emulators (order → admin → status, idempotency, oversell, price tampering, dealer approval and tier pricing, role escalation, Care, technician, cron and relay secrets, metrics, integration truthfulness, WhatsApp pairing hand-off, Instagram connect) | 42/42 pass |
+| End-to-end API tests against emulators (order → admin → status, idempotency, oversell, price tampering, dealer approval and tier pricing, role escalation, Care, technician, cron secret, metrics, integration truthfulness, one-tap WhatsApp Status flow, Instagram connect) | 40/40 pass |
 | Typecheck (domain, scripts, command, mobile) | clean |
 | Lint (command) | 0 errors, 7 warnings (`<img>` for remote creatives) |
 | Command production build (Next.js 16) | passes, 47 routes |
@@ -16,7 +16,6 @@ _Last updated: 2026-12-01. Califnco deadline: 2026-12-02 23:59 IST._
 | Mobile UI driven in a browser (Expo web preview) | sign-in → product → cart (server quote) → checkout → order placed → Firestore record + admin notification ✔; tabs, Care, referrals, order tracking, success animation render with live data |
 | Command UI in a browser | login, overview metrics, live orders, order drawer + status workflow, Growth Studio cylinder, integrations ✔ |
 | Daily automation (no external keys) | campaign selected deterministically, creative rendered (procedural background), idempotent re-run skipped, Instagram honestly `NOT_CONFIGURED`, WhatsApp job queued |
-| WAHA | Real `devlikeapro/waha` 2026.10.1 (Core, WEBJS) run in Docker: `/api/{session}/status/image` confirmed in OpenAPI and in the engine source; the relay reported `SCAN_QR_CODE` honestly and failed the job after 3 attempts without claiming success |
 
 ## Module status
 
@@ -30,8 +29,8 @@ _Last updated: 2026-12-01. Califnco deadline: 2026-12-02 23:59 IST._
 | Image AI | **Verified**: Cloudflare Workers AI (FLUX.1 schnell, free) — generated the catalogue photos and a real daily-post background; Gemini images need billing (switchable via `IMAGE_PROVIDER`) |
 | Product photos (58) | **Done** — generated with Cloudflare FLUX, reviewed one by one (4 regenerated to remove invented lettering), committed in `apps/command/public/products` |
 | Cloudinary | **Implemented but not configured** — Firestore-hosted fallback works for creatives |
-| Instagram daily post + Story (+ token auto-refresh) | **Implemented**; connect from the Android Studio tab or the website by pasting a token (verified with Instagram, stored server-side). Not connected yet |
-| WhatsApp Status (WAHA GOWS + relay on Oracle Cloud Always Free) | **Implemented**: one-file Oracle setup (`infra/waha/oracle`), pairing-code linking from the app, self-healing relay. Verified against real WAHA up to the point where a linked number is required; VM not created yet |
+| Instagram daily post + Story (+ token auto-refresh) | **Implemented**; connect from the Android Studio tab or the website by pasting a token (verified with Instagram, stored server-side). Not connected yet — until then Studio shares to Instagram by hand in one tap |
+| WhatsApp Status | **Implemented, no setup needed**: prepared daily (READY + push to admins), posted from the Android app in one tap (Studio opens WhatsApp on My status), confirmed by the admin (SHARED). WAHA was removed: it needs an always-on server |
 | FCM push | **Implemented**; needs `google-services.json` + a device build |
 | Email (Brevo) / SMS (TextBee) | **Implemented but not configured** |
 | Vercel deployment | **Live** at https://purora.vercel.app |
@@ -41,7 +40,7 @@ _Last updated: 2026-12-01. Califnco deadline: 2026-12-02 23:59 IST._
 
 ## Credentials / accounts still needed (see docs/SETUP.md)
 
-Razorpay test keys, Cloudinary, Instagram Business account + Meta app token (pasted in Studio), Oracle Cloud account (one VM from `purora-oracle-setup.sh`), Brevo, TextBee.
+Razorpay test keys, Cloudinary, Instagram Business account + Meta app token (pasted in Studio), Brevo, TextBee. WhatsApp needs nothing.
 
 ## Known issues / notes
 
@@ -51,6 +50,5 @@ Razorpay test keys, Cloudinary, Instagram Business account + Meta app token (pas
 
 ## Next steps (in order)
 
-1. Oracle VM from `purora-oracle-setup.sh` → Studio shows "No number linked" → pairing code → linked.
-2. Instagram token → Studio → Connect → first post + Story.
-3. Record the demo (docs/DEMO.md).
+1. Instagram token → Studio → Connect → first post + Story.
+2. Record the demo (docs/DEMO.md), including Studio → WhatsApp Status.

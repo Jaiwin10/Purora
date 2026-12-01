@@ -17,12 +17,12 @@
 - **Run it locally with no accounts:** `pnpm bootstrap` (Firebase emulators, demo data, Command on :3000).
 - **Connect real services and deploy:** [docs/SETUP.md](docs/SETUP.md)
 - **Record the Califnco demo:** [docs/DEMO.md](docs/DEMO.md)
-- How it's built: [ARCHITECTURE](docs/ARCHITECTURE.md) · [API](docs/API.md) · [SECURITY](docs/SECURITY.md) · [WhatsApp/WAHA](docs/WHATSAPP.md) · [Product strategy](docs/STRATEGY.md)
+- How it's built: [ARCHITECTURE](docs/ARCHITECTURE.md) · [API](docs/API.md) · [SECURITY](docs/SECURITY.md) · [WhatsApp Status](docs/WHATSAPP.md) · [Product strategy](docs/STRATEGY.md)
 - Current status, honestly: [PROJECT_STATE.md](PROJECT_STATE.md)
 
 ## Stack
 
-React Native (Expo SDK 58, Expo Router, Reanimated 4, Gesture Handler 3, Skia) · Next.js 16 on Vercel · Firebase Auth, Firestore and FCM (Spark plan, no Cloud Functions) · Razorpay (test) · Gemini (text + image) · Cloudinary · Instagram API with Instagram Login · WAHA (Docker) · Brevo · TextBee · OpenStreetMap/Nominatim · TypeScript throughout, shared domain package.
+React Native (Expo SDK 58, Expo Router, Reanimated 4, Gesture Handler 3, Skia) · Next.js 16 on Vercel · Firebase Auth, Firestore and FCM (Spark plan, no Cloud Functions) · Razorpay (test) · Gemini (text + image) · Cloudinary · Instagram API with Instagram Login · WhatsApp Status via one-tap Android share · Brevo · TextBee · OpenStreetMap/Nominatim · TypeScript throughout, shared domain package.
 
 ## Repository
 
@@ -31,7 +31,6 @@ apps/mobile        Android app (Expo)
 apps/command       Admin web app + API (Next.js)
 packages/domain    Business rules, contracts, catalogue (unit-tested)
 firebase/          Security rules, indexes, rules tests
-infra/waha         WAHA + relay (Docker Compose)
 scripts/           Seed, image generation, end-to-end API tests
 brand/             Official logo (original, untouched) and derived sizes
 ```
