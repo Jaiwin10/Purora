@@ -1,0 +1,37 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: pnpm install --frozen-lockfile
+      - name: Domain unit tests
+        run: pnpm --filter @purora/domain test
+      - name: Typecheck
+        run: pnpm -r --if-present typecheck
+      - name: Lint (Command)
+        run: pnpm --filter command lint
+      - name: Firestore security rules tests (emulator)
+        run: pnpm test:rules
+      - name: API end-to-end tests (emulators + Command)
+        env: { SEED_DEMO_PASSWORD: "PuroraDemo#2026" }
+        run: |
+          cp apps/command/.env.emulators apps/command/.env.local
+          npx firebase emulators:exec --only auth,firestore --project demo-purora "\
+            FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIREBASE_PROJECT_ID=demo-purora pnpm --filter @purora/scripts seed && \
+            (pnpm --filter command dev > /tmp/next.log 2>&1 &) && npx wait-on -t 120000 http://localhost:3000/api/health && \
+            FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099 FIREBASE_PROJECT_ID=demo-purora pnpm --filter @purora/scripts e2e"
+      - name: Production build (Command)
+        run: pnpm --filter command build
+      - name: Android bundle (Metro)
+        run: pnpm --filter mobile exec expo export --platform android --output-dir /tmp/android

@@ -92,6 +92,7 @@ service cloud.firestore {
     match /outbox/{id} { allow read, write: if false; }
     match /idempotency/{id} { allow read, write: if false; }
     match /referralCodes/{code} { allow read, write: if false; }
+    match /secrets/{id} { allow read, write: if false; }
 
     // Default deny.
     match /{document=**} { allow read, write: if false; }

@@ -6,7 +6,8 @@ import type { ExpoConfig } from "expo/config";
  * PURORA Android app. Firebase web config and the API URL come from EXPO_PUBLIC_* variables
  * (see .env.example). google-services.json enables native FCM push and is never committed.
  */
-const hasGoogleServices = existsSync("./google-services.json");
+// EAS: upload google-services.json as a file environment variable named GOOGLE_SERVICES_JSON.
+const googleServicesFile = process.env.GOOGLE_SERVICES_JSON ?? (existsSync("./google-services.json") ? "./google-services.json" : undefined);
 
 const config: ExpoConfig = {
   name: "PURORA",
@@ -25,7 +26,7 @@ const config: ExpoConfig = {
       backgroundImage: "./assets/brand/adaptive-background.png",
       backgroundColor: "#081A38",
     },
-    ...(hasGoogleServices ? { googleServicesFile: "./google-services.json" } : {}),
+    ...(googleServicesFile ? { googleServicesFile } : {}),
     permissions: ["ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "POST_NOTIFICATIONS"],
     predictiveBackGestureEnabled: false,
   },
